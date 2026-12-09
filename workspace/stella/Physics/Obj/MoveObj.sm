@@ -2,15 +2,24 @@
 enum PushType = PushNone | PushCrate | PushDef | PushBlock1 | PushBlock2 | PushFixed 
 enum MType = MAcc | MBlock | MFric
 
+struct AttachRef[T]{
+	T? parent,
+	Int px,
+	Int py
+}
+
 struct MoveObj{
+	-- material data
 	MType mType,
 	PushType pushType,
+	-- generic state
 	Bool facing,
 	Rect hitBox,
 	WallTrack[MoveObj] wall,
-
 	Int xspd,
 	Int yspd,
+	-- special state
+	AttachRef[MoveObj]? attach,
 	-- used for accelerating objects (only the player atm)
 	Int tarXspd,
 	Int xacc,
@@ -33,6 +42,7 @@ fn newMoveObj(MType mType, PushType pushType) MoveObj
 		wall = newWallTrack(~MoveObj),
 		xspd = 0,
 		yspd = 0,
+		attach = null,
 		tarXspd = 0,
 		xacc = 0,
 		yacc = _GRAV_CONST,

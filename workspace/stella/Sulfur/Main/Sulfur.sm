@@ -1,48 +1,41 @@
 
-fn orthoMat(Float l, Float r, Float b, Float t, Float n, Float f) 1d[Float]
-	var lr = 1.0 /. (l - r)
-	var bt = 1.0 /. (b - t)
-	var nf = 1.0 /. (n - f)
-	return new 1d[
-		-2.0 * lr, 0.0, 0.0, 0.0,
-		0.0, -2.0 * bt, 0.0, 0.0,
-		0.0, 0.0, 2.0 * nf, 0.0,
-		(l + r) * lr, (t + b) * bt, (f + n) * nf, 1.0
-	]
-end
-
 struct Sulfur{
 	Int width,
 	Int height,
+	1d[U8] noData,
+	1d[Float] oMat,
 	1d[Float] pMat,
 	RenderData frontBuffer,
 	Mesh defQuad,
-	Shader? shaderMain,
+	Mesh screenQuad,
 	TexArray? texArr
 }
 
-fn nullSulfur() Sulfur
+(*fn nullSulfur() Sulfur
 	return new Sulfur{
 		width = 0,
 		height = 0,
+		noData = new 1d[~U8],
+		oMat = new 1d[~Float],
 		pMat = new 1d[~Float],
-		frontBuffer = newRenderData(),
+		frontBuffer = newRenderData(nullMesh(), 0, 0),
 		defQuad = nullMesh(),
-		shaderMain = null,
+		screenQuad = nullMesh(),
 		texArr = null
 	}
-end
+end*)
 
-fn initSulfur(Int w, Int h) Sulfur
+fn initSulfur(Int w, Int h, Int layerTotal2d, Int layerTotal3d) Sulfur
 	-- simple open gl defaults
 	glClearColor(0.1, 0.15, 0.15, 1.0)
 	glEnable(_GL_BLEND)
 	glBlendFunc(_GL_SRC_ALPHA, _GL_ONE_MINUS_SRC_ALPHA)
 	glEnable(_GL_DEPTH_TEST)
+	glDepthMask(_GL_TRUE)
 	glDepthFunc(_GL_LESS)
 
 	-- initialize shader (sf2d)
-	var base2Def = new ShaderDef{
+	(*var base2Def = new ShaderDef{
 		normalsFlag = false,
 		uSampler = "uSampler",
 		uPers = "uPMat",
@@ -56,23 +49,42 @@ fn initSulfur(Int w, Int h) Sulfur
 		],
 		instSize = 44
 	}
-	var shaderMain = initShader(cString(cLoad("base2.vs")), cString(cLoad("base2.fs")), base2Def)
+	var shaderMain = initShader(cString(cLoad("base2.vs")), cString(cLoad("base2.fs")), base2Def)*)
 
-	var defQuad = newMesh(squareZVertices(0.0, 0.0, 1.0, 1.0, 0.0), _SQUARE_TEX_COORDS)
+	var defQuad = newMesh(squareZVertices(0.0, 0.0, 0.0, 1.0, 1.0), _SQUARE_TEX_COORDS)
+	var screenQuad = newMesh(squareZVertices(0.0, -1.0, -1.0, 2.0, 2.0), _SQUARE_TEX_COORDS)
+
+	var aspect = h /. w
 
 	-- return object
 	var self = new Sulfur{
 		width = w,
 		height = h,
-		pMat = orthoMat(0.0, toFloat(w), toFloat(h), 0.0, -1.0, 1.0),
-		frontBuffer = newRenderData(),
+		noData = new 1d[~U8],
+		oMat = orthoMat(0.0, toFloat(w), toFloat(h), 0.0, -1.0, 1.0),
+		pMat = frustumMat(-0.075, 0.075, -0.075 * aspect, 0.075 * aspect, 0.1, 100.0),
+		frontBuffer = newRenderData(defQuad, layerTotal2d, layerTotal3d),
 		defQuad = defQuad,
-		shaderMain = shaderMain,
+		screenQuad = screenQuad,
 		texArr = null
 	}
 
 	return self
 end
+
+	(* shader/fbo enablers *)
+
+fn useShader(Shader shader)
+	glUseProgram(shader.prog)
+	glBindFramebuffer(_GL_FRAMEBUFFER, _0)
+end
+
+fn useFBO(FrameBuffer fbo)
+	glUseProgram(fbo.shader.prog)
+	glBindFramebuffer(_GL_FRAMEBUFFER, fbo.fbo)
+end
+
+	(* draw: clear *)
 
 fn clear(Sulfur sulfur, Bool alphaFlag)
 	glBindFramebuffer(_GL_FRAMEBUFFER, _0)
@@ -83,18 +95,71 @@ fn clear(Sulfur sulfur, Bool alphaFlag)
 	glClear(_GL_COLOR_BUFFER_BIT | _GL_DEPTH_BUFFER_BIT)
 end
 
-fn render(Sulfur sulfur)
-	var texArr = sulfur.texArr
-	if texArr is null then return end
-	var shader = sulfur.shaderMain
-	if shader is null then return end
-
-	glUseProgram(shader.prog)
-	glUniformMatrix4fv(shader.uPers, 1, _0b, toCPtr(sulfur.pMat))
-	shader.drawData(sulfur.defQuad, texArr, sulfur.frontBuffer.data, sulfur.frontBuffer.total)
+fn clear(FrameBuffer fbo)
+	glViewport(0, 0, fbo.w, fbo.h)
+	glClearColor(0.0, 0.0, 0.0, 0.0)
+	glClear(_GL_COLOR_BUFFER_BIT | _GL_DEPTH_BUFFER_BIT)
 end
 
-fn renderExt(Sulfur sulfur, TexArray arr, RenderData rd)
+	(*
+		draw: data
+		- draws a 2d layer to the main canvas
+	*)
+
+fn render2d(Sulfur sulfur, Shader shader, Int layerId)
+	var texArr = sulfur.texArr
+	if texArr is null then return end
+	var rd = sulfur.frontBuffer.layers2d[layerId]
+	--var shader = sulfur.shaderMain
+	--if shader is null then return end
+	glUniformMatrix4fv(shader.uPers, 1, _0b, toCPtr(sulfur.oMat))
+	shader.drawData(sulfur.defQuad, texArr, rd.data, rd.total)
+end
+
+	(* - draws a 3d layer to a given shader *)
+
+fn render3d(Sulfur sulfur, Shader shader, Int layerId)
+	var texArr = sulfur.texArr
+	if texArr is null then return end
+	var layer3d = sulfur.frontBuffer.layers3d[layerId]
+
+	glUniformMatrix4fv(shader.uPers, 1, _0b, toCPtr(sulfur.pMat))
+	for i < |layer3d.table| do
+		var layer = layer3d.table[i]
+		shader.drawData(layer.mesh, texArr, layer.data, layer.total)
+	end
+end
+
+	(* - draws an individual mesh to a shader (usually used to draw canvas quads) *)
+
+fn renderNoInst(Sulfur sulfur, Shader shader, Mesh mesh)
+	var texArr = sulfur.texArr
+	if texArr is null then return end
+	shader.drawData(mesh, texArr, sulfur.noData, 1)
+end
+
+	(* - draws a custom render list to shader (similar to previous command, but for when instance data is still needed) *)
+
+fn renderCustom(Sulfur sulfur, Shader shader, TexArray arr, RenderList rd)
+	shader.drawData(rd.mesh, arr, rd.data, rd.total)
+end
+
+	(* fbo: texture loading *)
+
+fn loadTexture(Int target, FrameBuffer fbo, Int source)
+	glActiveTexture(_GL_TEXTURE0 + toU32(target))
+	glBindTexture(_GL_TEXTURE_2D, fbo.texList[source])
+end
+
+fn loadTextureLit(Int target, FloatImage source)
+	glActiveTexture(_GL_TEXTURE0 + toU32(target))
+	glBindTexture(_GL_TEXTURE_2D, source.texId)
+end
+
+	(*
+		- draws from custom render data layers
+
+fn renderExtra(Sulfur sulfur, TexArray arr, RenderData rd)
 	var texArr = sulfur.texArr
 	if texArr is null then return end
 	var shader = sulfur.shaderMain
@@ -103,5 +168,5 @@ fn renderExt(Sulfur sulfur, TexArray arr, RenderData rd)
 	glUseProgram(shader.prog)
 	glUniformMatrix4fv(shader.uPers, 1, _0b, toCPtr(sulfur.pMat))
 	shader.drawData(sulfur.defQuad, arr, rd.data, rd.total)
-end
+end	*)	
 

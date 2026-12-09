@@ -18,7 +18,7 @@ extern float _Float_builtin_ln(float f) {
 	return logf(f);
 }
 
-extern uint32_t _Int_builtin_abs(uint32_t f) {
+extern int32_t _Int_builtin_abs(int32_t f) {
 	return abs(f);
 }
 
@@ -32,6 +32,10 @@ extern int32_t _Float_builtin_floor(float f) {
 
 extern int32_t _Float_builtin_ceil(float f) {
 	return (int32_t) ceilf(f);
+}
+
+extern int32_t _Float_builtin_round(float f) {
+	return (int32_t) round(f);
 }
 
 extern float _Float_builtin_sin(float f) {
@@ -177,14 +181,13 @@ extern float _PRNG_Sys_Os_randomFloat(xoshiro_state_t* prng) {
 		os - time
 	*/
 
-extern uint64_t _none_Sys_Os_time() {
+/*extern uint64_t _none_Sys_Os_time() {
 	return time_ns() / 1000000;
 	//return 0;
-	
 }
 
 extern uint64_t _none_Sys_Os_timeNS() {
 	return time_ns();
-}
+}*/
 
 #endif

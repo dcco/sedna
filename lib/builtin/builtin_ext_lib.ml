@@ -6,6 +6,7 @@ open Parser.Dusk_ext_lib
 let extDecVirtBind (d: ext_dec): m_virt_bind list = match d with
 	LinkerExt _ -> []
 	| TypeExt(x, p) -> [(rb x, TDefVD ExternTD, p)]
+	| TypeDecExt(x, td, p) -> [(rb x, TDefVD td, p)]
 	| FnExt(ptrFlag, f, rf, pl, tau_r, p) ->
 		let al = List.map (fun (_, a, _) -> a) pl in
 		let tau_pl = List.map (fun (_, _, t) -> t) pl in

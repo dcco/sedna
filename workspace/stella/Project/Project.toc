@@ -1,32 +1,41 @@
 
-module Rom
-	references STBImage.Main
+module Globals
+	references GLFW.Main as GLFW
+	references OpenGL.Main as GL
+	references STBImage.Main as STBI
 
 	references Commons modules Core, Project
-	references Sulfur modules Material
-	
-	type SpriteIndex
-	type ImageMap
-end
-
-module Globals
-	references OpenGL.Main
-	references GLFW.Main as GLFW
-
-	references Commons.Core
 	references Sulfur.Main as Sulfur
 	references Sulfur modules Material, Shader, RenderData, Input
-	references Project.Rom
 
-	type CaptureCard
+	type SpriteIndex
+	type ImageMap
+	type GMesh
 	type Globals
+	type CaptureCard
+	type Render
 end
 
-module Serial
+module Shader
+	references Sys.Os
+	references OpenGL.Main as GL
+	references GLFW.Main as GLFW
+	references Sulfur.Main as Sulfur
+	references Sulfur modules Material, Input
+
+	references Commons modules Core
+	references Sulfur modules Shader
+	references Project modules Globals
+	
+	type CameraS
+	type Pipeline
+end
+
+(*module Serial
 	references Sys.Os
 	
 	type SerialObj
-end
+end*)
 
 module Json
 	references Sys.Os

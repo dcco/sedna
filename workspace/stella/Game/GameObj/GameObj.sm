@@ -5,6 +5,7 @@ struct GameObj{
 	ObjState state,
 	-- all purpose timer
 	Int _time,
+	SpState sp,
 	-- code counter for STATE
 	Int _pc,
 	Bool pciFlag
@@ -18,25 +19,30 @@ fn newGameObj(ObjDef class) GameObj
 		class = class,
 		body = body,
 		state = Index.iState[class.i].2,
+		sp = newSpState(),
 		_time = 0,
 		_pc = 0,
 		pciFlag = false
 	}
 end
 
-fn draw(GameObj obj)
-	var class = obj.class
-	var body = obj.body
-	-- get sprite
-	var sprite = GS.iMap.spriteStore[class.sDef.i]
-	if sprite is null then return end
-	-- calculate animation frame
-	var (am, args) = lookupAnim(class.sDef, DefAnim)
-	var frame = 1
-	match am case FrameAm(_frame) do
-		frame = _frame
-	end
-	drawSprite(toPixel(body.hitBox.x), toPixel(body.hitBox.y), sprite, frame, body.facing)
-		--drawBox(0xA0A0A0FF, toPixel(body.hitBox.x), toPixel(body.hitBox.y),
-	--	toPixel(body.hitBox.width), toPixel(body.hitBox.height))
+fn killSpd(GameObj obj)
+	obj.body.xspd = 0
+	obj.body.yspd = 0
 end
+
+fn getAct(GameObj obj) ObjAct
+	var state = obj.state
+	match state
+	case SimpState do
+		return state.act
+	case LoopState do
+		var (_, act, _) = state.seq[obj._pc]
+		return act
+	end
+	return IdleAct[]
+end
+
+-- # advancing to the next action cant properly be done until later when
+-- # event execution + condition checking is defined
+-- fn advAct(GameObj obj)

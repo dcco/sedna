@@ -16,17 +16,22 @@ module Shader
 	references Sulfur modules Material
 	type ShaderAttrDef
 	type Shader
+	type FrameBuffer
 end
 
 module RenderData
 	references Sys.Os
 	references OpenGL.Main
 	references Sulfur modules Material
+	type RenderLayer
 	type RenderData
+	type Draw2D
+	type Draw3D
 end
 
 module Main
 	references OpenGL.Main
+	references Commons.Core
 	references Sulfur modules Material, Shader, RenderData
 	type Sulfur
 end

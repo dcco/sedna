@@ -2,9 +2,10 @@ references Sys modules Os
 references GLFW.Main
 references OpenGL.Main as GL
 
+references Commons modules Core, Project
 references Sulfur.Main as Sulfur
 references Sulfur modules Material, RenderData, Input
-references Project modules Globals, Rom
+references Project modules Globals, Shader
 references Physics.Room
 references Game modules Game, GameUpdate
 references Editor.Main as Editor
@@ -12,11 +13,12 @@ references Editor.Main as Editor
 const _FPS = _60l
 const _DELAY = _1000l / _FPS
 
-const _ZOOM = 3
+--const _ZOOM_E = 3
+--const _ZOOM_G = 3
 const _WW = 1024
 const _WH = 800
-const _SW = (_WW / _ZOOM) + 1
-const _SH = (_WH / _ZOOM) + 1
+--const _SW = (_WW / _ZOOM) + 1
+--const _SH = (_WH / _ZOOM) + 1
 
 lin main()
 	-- initialize glfw	
@@ -55,17 +57,21 @@ lin main()
 	end
 
 	-- initialize globals (cannot be done before opengl is initialized)
-	var sulfur = initSulfur(_WW, _WH)
+	var sulfur = initSulfur(_WW, _WH, _R_TOTAL2D, _R_TOTAL3D)
 	initGlobals(window, sulfur)
 
-	-- create "capture card" (does pixel-perfect zoom)
-	var cc = newCaptureCard(_WW, _WH, _ZOOM)
+	-- activate drawing pipeline
+	var pipe = initPipeline(_WW, _WH, _ZOOM)
+	var cx = newCameraS(_WW, _WH, _ZOOM)
+	var canvasSize = ((_WW / _ZOOM) + 1, (_WH / _ZOOM) + 1)
+
+	-- camera stuff
+	var cam = newCamera3d(cx)
 
 	-- load editor state
 	var room = newRoom()
 	room.load()
-	var cam = newCamera(_SW, _SH, _ZOOM)
-	var editor = newEditor(cam, room)
+	var editor = newEditor(canvasSize, cam, room)
 	var game = newGame(cam, room)
 	var modeFlag = false
 
@@ -74,9 +80,6 @@ lin main()
 	var remTime = _0l
 
 	-- main loop
-	var fpsTime = time()
-	var fpsSnap = 0
-	var fpsCount = 0
 	while glfwWindowShouldClose(window) = 0 do
 		-- timer logic
 		var curTime = time()
@@ -84,14 +87,15 @@ lin main()
 		prevTime = curTime
 		-- update
 		while remTime >= _DELAY do
-			fpsCount = fpsCount + 1
 			remTime = remTime - _DELAY
 			-- if too much delay, give up to avoid stutter
 			if remTime >= _1000l then remTime = _0l end
 			-- update all
+			Globals.debugClear()
 			GS.input.update()
 			if !modeFlag then
-				editor.update()
+				var pmvMat = sulfur.pMat * cx.camMat
+				editor.update(pmvMat)
 			else
 				game.input()
 				game.update()
@@ -102,35 +106,42 @@ lin main()
 				-- initialize game
 				if modeFlag then
 					game.reset()
+					--pipe.cc.setZoom(_ZOOM_G)
+					--cam.setZoom(_ZOOM_G)
+				else
+					--pipe.cc.setZoom(_ZOOM_E)
+					--cam.setZoom(_ZOOM_E)
 				end
 			end
+			debugUpdate(cx, GS.input)
 		end
 		-- main rendering
-		sulfur.clear(false)
-		sulfur.frontBuffer.clear()
+		sulfur.frontBuffer.flush()
 		if !modeFlag then
-			pushOffset(-cam.x, -cam.y)
-				editor.drawBack()
-				room.draw(cam, editDrawObjTile)
+			pushOffset(-cam.x / 3, - cam.y / 3)
+				--room.drawPara(cam)
 			popOffset()
+			pushOffset3d(-toUnitf(cam.x), -toUnitf(cam.y), 0.0)
+				--editor.drawBack()
+				editor.renderBack()
+				--room.drawTiles(cam, drawBaseTile, BackLayer)
+				room.renderBack(cam)
+				room.renderTiles(cam, renderBaseTile3, ForeLayer)
+				var oset = lookupSprite(Oset)
+				if oset isnt null then
+					room.renderLayerTiles(cam, oset, editRenderObjTile, ForeLayer)
+				end
+				--room.drawObjs(cam, editDrawObjTile)
+			popOffset3d()
 			editor.drawFore()
 		else
-			pushOffset(-cam.x, -cam.y)
-				game.draw(dontDrawObjTile)
-			popOffset()
+			--drawParallax(cam)
+			pushOffset3d(-toUnitf(cam.x), -toUnitf(cam.y), 0.0)
+				game.render()
+			popOffset3d()
 		end
-		-- DEBUG fps display
-		if curTime > fpsTime + _1000l then
-			fpsTime = curTime
-			fpsSnap = fpsCount
-			fpsCount = 0
-		end
-		drawText("FPS: " + toString(fpsSnap), 0xFFFFFFFF, 4, 4)
-		sulfur.render()
-		-- capture card
-		cc.copy()
-		sulfur.clear(true)
-		sulfur.renderExt(cc.arr, cc.rd)
+		Globals.debugDraw(_R_EDIT)
+		pipe.render(cx)
 		-- final draw
 		glfwPollEvents()
 		glfwSwapBuffers(window)

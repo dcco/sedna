@@ -1,103 +1,46 @@
 
+	(*
+		render data:
+			split into distinct "layers" which may be drawn individually.
+			each layer is itself made up of multiple render lists, one for each mesh
+	*)
+
 struct RenderData{
-	Int total,
-	1d[U8] data
+	Int total2d,
+	1d[RenderList] layers2d,
+	1d[RenderLayer3d] layers3d
 }
 
-fn newRenderData() RenderData
+fn newRenderData(Mesh defMesh, Int layerTotal2d, Int layerTotal3d) RenderData
+	var layers2d = new 1d(layerTotal2d)[.. newRenderList(defMesh)]
+	var layers3d = new 1d(layerTotal3d)[.. newRenderLayer()]
 	return new RenderData{
-		total = 0,
-		data = new 1d[~U8]
+		total2d = layerTotal2d,
+		layers2d = layers2d,
+		layers3d = layers3d
 	}
 end
 
-fn clear(RenderData rd)
-	rd.total = 0
-	rd.data.flush()
+fn flush(RenderData rd)
+	for i < rd.total2d do
+		var layer2d = rd.layers2d[i]
+		layer2d.flush()
+	end
+	for i < |rd.layers3d| do
+		var layer3d = rd.layers3d[i]
+		layer3d.flush()
+	end
+end
+(*
+fn append(RenderData rd, Int layerId, U8 b)
+	rd.layers[layerId].data += b
 end
 
-fn addBox(RenderData rd, U32 c, Int x, Int y, Int w, Int h)
-	-- POS
-	rd.data.addFloat(toFloat(x))
-	rd.data.addFloat(toFloat(y))
-	-- * z-sorted by draw order
-	rd.data.addFloat(toFloat(-rd.total))
-	-- SIZE
-	rd.data.addFloat(toFloat(w))
-	rd.data.addFloat(toFloat(h))
-	-- COLOR
-	rd.data.addU32(c)
-	-- TEXID
-	rd.data.addFloat(0.0)
-	-- TEX POS
-	rd.data.addFloat(0.0)
-	rd.data.addFloat(0.0)
-	-- TEX SIZE
-	rd.data.addFloat(1.0)
-	rd.data.addFloat(1.0)
-	rd.total = rd.total + 1
+fn appendU32(RenderData rd, Int layerId, U32 c)
+	rd.layers[layerId].data.addU32(c)
 end
 
-fn addSprite(RenderData rd, Int x, Int y, Sprite sprite, Int frame, Bool facing)
-	-- POS
-	if !facing then
-		rd.data.addFloat(toFloat(x - sprite.offX))
-	else
-		rd.data.addFloat(toFloat(x + sprite.offX + sprite.offWidth))
-	end
-	rd.data.addFloat(toFloat(y - sprite.offY))
-	-- * z-sorted by draw order
-	rd.data.addFloat(toFloat(-rd.total))
-	-- SIZE
-	if !facing then
-		rd.data.addFloat(toFloat(sprite.tw))
-	else
-		rd.data.addFloat(-toFloat(sprite.tw))
-	end
-	rd.data.addFloat(toFloat(sprite.th))
-	-- COLOR
-	rd.data.addU32(0xFFFFFFFF)
-	-- TEXID
-	rd.data.addFloat(toFloat(sprite.image.layer))
-	-- TEX POS
-	var fx = sprite.fx + (toFloat(frame % sprite.spanWidth) * sprite.fw)
-	var fy = sprite.fy + (toFloat(frame / sprite.spanWidth) * sprite.fh)
-	rd.data.addFloat(fx)
-	rd.data.addFloat(fy)
-	-- TEX SIZE
-	rd.data.addFloat(sprite.fw)
-	rd.data.addFloat(sprite.fh)
-	rd.total = rd.total + 1
+fn appendFloat(RenderData rd, Int layerId, Float f)
+	rd.layers[layerId].data.addFloat(f)
 end
-
-fn addSpriteC(RenderData rd, U32 c, Int x, Int y, Sprite sprite, Int frame, Bool facing)
-	-- POS
-	if !facing then
-		rd.data.addFloat(toFloat(x - sprite.offX))
-	else
-		rd.data.addFloat(toFloat(x + sprite.offX + sprite.offWidth))
-	end
-	rd.data.addFloat(toFloat(y - sprite.offY))
-	-- * z-sorted by draw order
-	rd.data.addFloat(toFloat(-rd.total))
-	-- SIZE
-	if !facing then
-		rd.data.addFloat(toFloat(sprite.tw))
-	else
-		rd.data.addFloat(-toFloat(sprite.tw))
-	end
-	rd.data.addFloat(toFloat(sprite.th))
-	-- COLOR
-	rd.data.addU32(c)
-	-- TEXID
-	rd.data.addFloat(toFloat(sprite.image.layer))
-	-- TEX POS
-	var fx = sprite.fx + (toFloat(frame % sprite.spanWidth) * sprite.fw)
-	var fy = sprite.fy + (toFloat(frame / sprite.spanWidth) * sprite.fh)
-	rd.data.addFloat(fx)
-	rd.data.addFloat(fy)
-	-- TEX SIZE
-	rd.data.addFloat(sprite.fw)
-	rd.data.addFloat(sprite.fh)
-	rd.total = rd.total + 1
-end
+*)

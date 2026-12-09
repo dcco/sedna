@@ -46,10 +46,26 @@ fn setRange(Rect box, Axis axis, (Int, Int) range) Rect
 	return box
 end
 
+fn rangeX(Rect box) (Int, Int)
+	return (box.x, box.x + box.width)
+end
+
+fn rangeY(Rect box) (Int, Int)
+	return (box.y, box.y + box.height)
+end
+
 fn rangeI(Rect box, Axis axis) (Int, Int)
 	match axis case XA do
 		return (box.x, box.x + box.width)
 	owise
 		return (box.y, box.y + box.height)
+	end
+end
+
+fn rangeJ(Rect box, Axis axis) (Int, Int)
+	match axis case XA do
+		return (box.y, box.y + box.height)
+	owise
+		return (box.x, box.x + box.width)
 	end
 end

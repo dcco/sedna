@@ -21,9 +21,10 @@
 module GameObj
 	references Sys.Os
 	references Commons modules Core, Project
-	references Project modules Globals, Rom
 	references Physics.Obj
+	references Project modules Globals
 
+	type SpState
 	type AnimState
 	type ObjEnums
 	type ObjState
@@ -32,17 +33,22 @@ module GameObj
 end
 
 module Game
-	references Commons modules Project
-	references Project modules Globals, Rom
+	references Sys.Os
+	references Commons modules Core, Project
+	references Project modules Globals
 	references Physics modules Obj, Room
 	references Game modules GameObj
 
 	type Game
+	type Scan
+	type PC
+	type Parallax
 end
 
 module StateDef
 	references Sys.Os
-	references Game modules GameObj
+	references Physics modules Obj
+	references Game modules GameObj, Game
 
 	type ExpDef
 	type CondDef
@@ -52,8 +58,12 @@ end
 
 module GameUpdate
 	references Sys.Os
+	references Commons modules Project
+	references Project modules Globals
+	references Physics modules Room
 	references Game modules GameObj, Game, StateDef
 
 	type UpdateObj
 	type UpdateGame
+	type DrawGame
 end

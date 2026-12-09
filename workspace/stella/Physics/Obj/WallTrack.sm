@@ -5,6 +5,7 @@ struct WallTrack[T]{
 	Bool top,
 	Bool bot,
 	Bool obstruct,
+	Float slopeFactor,
 	T? standObj
 }
 
@@ -15,6 +16,7 @@ fn newWallTrack(TYPE[T]) WallTrack[T]
 		top = false,
 		bot = false,
 		obstruct = false,
+		slopeFactor = 1.0,
 		standObj = null
 	}
 end
@@ -25,6 +27,7 @@ fn reset(WallTrack[T] wall)
 	wall.top = false
 	wall.bot = false
 	wall.obstruct = false
+	wall.slopeFactor = 1.0
 	wall.standObj = null
 end
 

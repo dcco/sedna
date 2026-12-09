@@ -6,20 +6,20 @@ fn _serialNum(Int i) String
 	else return toString(i) end
 end
 
-fn _jsonSector(2d[BaseTile?] sector) 1d[JsonObj]
+fn _jsonSector(2d[LayerTile?] sector) 1d[JsonObj]
 	var iData = new 1d[~JsonObj]
 	for i < _SEC_SIZE, j < _SEC_SIZE do
 		var tile = sector[i, j]
 		if tile isnt null then
 			iData += jINT(i)
 			iData += jINT(j)
-			iData += jINT(toInt(tile.fore.canonId))
+			iData += jINT(toInt(tile.fore.tt.canonId))
 		end
 	end
 	return iData
 end
 
-fn _json(EndlessGrid[BaseTile] grid, 1d[(String, JsonObj)] jsonList)
+fn _json(EndlessGrid[LayerTile] grid, 1d[(String, JsonObj)] jsonList)
 	var (sw, sh) = |grid.sectors|
 	for i < sw, j < sh do
 		var sector = grid.sectors[i, j]
@@ -34,12 +34,12 @@ fn _json(EndlessGrid[BaseTile] grid, 1d[(String, JsonObj)] jsonList)
 end
 
 fn _jsonSecCoords(Room room) JsonObj
-	var (sw, sh) = |room.data.sectors|
+	var (sw, sh) = |room.main.sectors|
 	var jData = new 1d[~JsonObj]
 	for i < sw, j < sh do
-		var sector = room.data.sectors[i, j]
+		var sector = room.main.sectors[i, j]
 		if sector isnt null then
-			jData += jLIST(new 1d[jINT(i + room.data.secX), jINT(j + room.data.secY)])
+			jData += jLIST(new 1d[jINT(i + room.main.secX), jINT(j + room.main.secY)])
 		end
 	end
 	return jLIST(jData)
@@ -50,12 +50,12 @@ fn json(Room room) 1d[(String, JsonObj)]
 	-- general universe metadata
 	var (sx, sy) = room.startPos
 	var uData = jDICT(new 1d[
-		("sx", jINT(sx)), ("sy", jINT(sy)), ("secX", jINT(room.data.secX)), ("secY", jINT(room.data.secY)),
+		("sx", jINT(sx)), ("sy", jINT(sy)), ("secX", jINT(room.main.secX)), ("secY", jINT(room.main.secY)),
 		("secCoords", room._jsonSecCoords())
 	])
 	jsonList += ("univ", uData)
 	-- serialize the endless grid
-	room.data._json(jsonList)
+	room.main._json(jsonList)
 	return jsonList
 end
 
@@ -83,7 +83,7 @@ fn _readJsonSector(Room room, Int sx, Int sy)
 	-- read version string
 	var ver = sObj["ver"].asSTRING("sector version")
 	-- init sector
-	var _data = new 2d(_SEC_SIZE, _SEC_SIZE)[~BaseTile?]
+	var _data = new 2d(_SEC_SIZE, _SEC_SIZE)[~LayerTile?]
 	var sector = new Sector{
 		memFlag = true,
 		emptyFlag = false,
@@ -98,18 +98,18 @@ fn _readJsonSector(Room room, Int sx, Int sy)
 			var tx = iData[i * 3].asINT("tx")
 			var ty = iData[i * 3 + 1].asINT("ty")
 			var canonId = iData[i * 3 + 2].asINT("canon id")
-			var tile = newBaseTile()
-			tile.fore = ttLookup(canonId)
+			var tile = newLayerTile()
+			tile.fore.tt = ttLookup(canonId)
 			sector.data[tx, ty] = tile
 		end
 	else
 		panic("Unrecognized version string " + ver + " during load for room sector: " + tag)
 	end
 	-- reify
-	room.data.sectors[sx - room.data.secX, sy - room.data.secY] = sector
+	room.main.sectors[sx - room.main.secX, sy - room.main.secY] = sector
 	from i = -1 while i <= _SEC_SIZE,
 		j = -1 while j <= _SEC_SIZE do
-		room._reifyTile(sx * _SEC_SIZE + i, sy * _SEC_SIZE + j)
+		room._reifyTile(sx * _SEC_SIZE + i, sy * _SEC_SIZE + j, ForeLayer)
 	end
 end
 
@@ -121,8 +121,8 @@ fn load(Room room)
 	fc.close()
 	-- start position
 	room.startPos = (uObj["sx"].asINT("start pos"), uObj["sy"].asINT("start pos"))
-	room.data.secX = uObj["secX"].asINT("sector left")
-	room.data.secY = uObj["secY"].asINT("sector top")
+	room.main.secX = uObj["secX"].asINT("sector left")
+	room.main.secY = uObj["secY"].asINT("sector top")
 	-- load sectors
 	var secCoords = uObj["secCoords"].asLIST("sector coord list")
 	for i < |secCoords| do

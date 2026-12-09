@@ -7,4 +7,6 @@ fn update(Game game)
 		var obj = game._objList[i]
 		obj.update()	
 	end
+	-- camera update
+	game.cam.update()
 end

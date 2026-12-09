@@ -12,12 +12,14 @@ module Room
 
 	references Commons modules Core, Project
 	references Sulfur modules Main, Material
-	references Project modules Globals, Rom, Serial, Json
+	references Project modules Globals, Shader, Json
 	references Physics.Obj
 
+	type TType
 	type BaseTile
+	type LayerTile
 	type GameTile
-	type Camera
+	type Camera3d
 	type EndlessGrid
 	type Room
 	type RoomSerial

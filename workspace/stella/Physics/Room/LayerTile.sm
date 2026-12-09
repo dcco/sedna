@@ -1,0 +1,19 @@
+
+struct LayerTile{
+	BaseTile fore,
+	BaseTile? back,
+	Int obj
+}
+
+fn newLayerTile() LayerTile
+	return new LayerTile{
+		fore = newBaseTile(),
+		back = null,
+		obj = 0
+	}
+end
+
+fn empty(LayerTile tile) Bool
+	return tile.fore.tt.i = 0 && tile.back is null && tile.obj = 0
+end
+

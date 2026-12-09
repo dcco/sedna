@@ -28,7 +28,10 @@ let structType tau_l = struct_type context (Array.of_list tau_l)
 let gcArrType = struct_type context (Array.of_list [iType; iType; iType; _ptrType])
 let gcDimsType n = struct_type context (Array.of_list (List.init n (fun _ -> iType)))
 
-let gcObjType = struct_type context (Array.of_list [_ptrType; _ptrType; i8Type; i8Type; _ptrType])
+let _gcContents = [_ptrType; _ptrType; i8Type; i8Type; _ptrType]
+let _gcObjType = struct_type context (Array.of_list _gcContents)
+	(* - complete gc obj type defined later, requires datalayout for padding *)
+
 let strType n = struct_type context (Array.of_list [iType; array_type i8Type n])
 
 	(*
@@ -109,6 +112,7 @@ let rec toStoreType (debug: string) (env: dusk_env) (tau: g_type): store_type = 
 	| PrimTy "F64" -> PrimST f64Type
 	| PrimTy "Bool" -> PrimST bType
 	| PrimTy "String" -> PrimST _ptrType
+	| PrimTy "OID" -> PrimST _ptrType
 	| PrimTy "PRNG" -> PrimST _ptrType
 	| PrimTy "FileReader" -> PrimST _ptrType
 	| PrimTy "FileWriter" -> PrimST _ptrType
@@ -273,7 +277,7 @@ let rec gcElemType (debug: string) (cont: llvm_cont) (env: dusk_env) (tau: g_typ
 	| PrimTy "String" -> [DirectChild]
 	| ArrayTy(_, _) -> [DirectChild]
 	| TupleTy(_, tau_l) -> gcElemTypeList debug cont env 0 tau_l
-	| NullableTy _ -> [DirectChild]
+	| NullableTy tau -> gcElemType debug cont env tau
 	| XPtrTy -> [DirectChild]
 	| VarTy _ -> [DirectChild]
 	| PrimTy _ | IntTy _ | TagOfTy _ | FunTy _ | TValTy _ | CPtrTy _ | BotTy -> []
@@ -295,3 +299,8 @@ let align_of_type (cont: llvm_cont) (t: lltype): int = DataLayout.abi_align t co
 let align_rup (offset: int) (align: int): int = ((offset + align - 1) / align) * align
 
 let size_of_type (cont: llvm_cont) (t: lltype): int = Int64.to_int (DataLayout.abi_size t cont.data_layout)
+
+let gcObjType (cont: llvm_cont): lltype =
+	let padding = 32 - (size_of_type cont _gcObjType) in
+	if padding < 0 then failwith "BUG: gen_type.ml - Negative GC object type (GC larger than 32 bytes)"
+	else struct_type context (Array.of_list (_gcContents @ [array_type i8Type padding]))

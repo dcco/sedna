@@ -114,6 +114,7 @@ rule token = parse
 	| "match" { lexWrap lexbuf MATCH }
 	| "case" { lexWrap lexbuf CASE }
 	| "owise" { lexWrap lexbuf OWISE }
+	| "assert" { lexWrap lexbuf ASSERT }
 	| "return" { lexWrap lexbuf RETURN }
 	| "false" { lexWrap lexbuf FALSE }
 	| "true" { lexWrap lexbuf TRUE }

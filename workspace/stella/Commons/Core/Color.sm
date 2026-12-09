@@ -7,6 +7,18 @@ fn color(U8 r, U8 g, U8 b) U32
 	return (toU32(r) << _16) | (toU32(g) << _8) | toU32(b)
 end
 
+fn _lerpUnit(U32 a, U32 b, Float f) U32
+	return toU32((1.0 - f) * toFloat(a) + f * toFloat(b))
+end
+
+fn lerp(U32 c1, U32 c2, Float f) U32
+	var r = _lerpUnit(c1 >> _24, c2 >> _24, f)
+	var g = _lerpUnit((c1 >> _16) & 0xFF, (c2 >> _16) & 0xFF, f)
+	var b = _lerpUnit((c1 >> _8) & 0xFF, (c2 >> _8) & 0xFF, f)
+	var a = _lerpUnit(c1 & 0xFF, c2 & 0xFF, f)
+	return (r << _24) | (g << _16) | (b << _8) | a
+end
+
 fn checkPixel(U32 _color, U8 r, U8 g, U8 b) Bool
 	return _color >> _8 = color(r, g, b)
 end

@@ -9,6 +9,9 @@ open Res_type
 
 let rec resolve_exp (env: res_env) (e: m_exp): r_exp rs_res = match e with
 	ConstExp(c, p) -> Valid (ConstExp(c, p))
+	| NullConstExp(tau_o, p) ->
+		let* tau_o' = opt_try_res (resolve_type env p) tau_o in
+		Valid (NullConstExp(tau_o', p))
 	| TConstExp(t, p) -> let* t' = resolve_type env p t in Valid (TConstExp(t', p))
 	| OpExp(xop, p) -> Valid (OpExp(xop, p))
 	| VarExp(x, p) -> let* x' = resolve_name env p x in Valid (VarExp(x', p))
@@ -91,6 +94,9 @@ let rec resolve_stmt (env: res_env) (s: m_stmt): (res_env * r_stmt) rs_res = mat
 		let* e' = resolve_exp env e in
 		let* cl' = map_try_res (resolve_match_case env) cl in
 		Valid (env, MatchStmt(e', cl', p))
+	| AssertStmt(e, p) ->
+		let* e' = resolve_exp env e in
+		Valid (env, AssertStmt(e', p))
 	| GCCollectStmt p -> Valid (env, GCCollectStmt p)
 and resolve_body (env: res_env) (b: m_stmt list): (res_env * r_stmt list) rs_res = match b with
 	[] -> Valid (env, [])

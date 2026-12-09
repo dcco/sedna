@@ -19,6 +19,7 @@ type tc_info =
 	| ListTCInfo of int option
 	| AssignTCInfo of string * g_type
 	| ForLoopTCInfo
+	| AssertTCInfo
 
 let string_of_tc_info (info: tc_info): string = match info with
 	FieldTCInfo(ctor, x, tau_p) ->
@@ -45,6 +46,7 @@ let string_of_tc_info (info: tc_info): string = match info with
 
 	| AssignTCInfo(x, t) -> "var " ^ x ^ ": " ^ (string_of_type cr t)
 	| ForLoopTCInfo -> "for loop"
+	| AssertTCInfo -> "assertion"
 
 type tc_info_stub =
 	CallTCInfoStub of string * g_type list * g_type

@@ -6,7 +6,10 @@ fn _coordToTileType(PalMode mode, Int tx, Int ty, Int tw) (Int, Bool)
 	match mode
 	case ForePM do
 		var ix = tx + (ty * tw)
-		if ix < |~TType| - 1 then return (ix + 1, true) end
+		if ix < EndTT.i - 1 then return (ix + 1, true) end
+	case BackPM do
+		var ix = tx + (ty * tw)
+		if ix < |~TType| - EndTT.i then return (EndTT.i + ix + 1, true) end
 	case ObjPM do
 		var ix = tx + (ty * tw)
 		if ix < _START_2X2 then return (ix + 1, true) end
@@ -24,6 +27,8 @@ fn clickSel(EState cont, ElemState state, Int x, Int y)
 	match cont.palMode
 	case ForePM do
 		cont.selTT = TType(rawId)
+	case BackPM do
+		cont.selBT = TType(rawId)
 	case ObjPM do
 		cont.selObj = EObjType(rawId)
 	end
@@ -33,7 +38,7 @@ fn drawPal(EState cont, ElemState state)
 	-- draw backing
 	var tw = pixelTile(state.width)
 	var th = pixelTile(state.height)
-	drawBox(_COL_STEEL_DOWN, 0, 0, state.width, state.height)
+	drawBox(_R_EDIT, _COL_STEEL_DOWN, 0, 0, state.width, state.height)
 	-- lookup tileset
 	var tset = lookupSprite(Tset)
 	match cont.palMode
@@ -49,10 +54,12 @@ fn drawPal(EState cont, ElemState state)
 			match cont.palMode
 			case ForePM do
 				dispId = TType(rawId).dispId
+			case BackPM do
+				dispId = TType(rawId).dispId
 			case ObjPM do
 				dispId = EObjType(rawId).dispId
 			end
-			drawSprite(tilePixel(i), tilePixel(j), tset, dispId, false)
+			drawSprite(_R_EDIT, tilePixel(i), tilePixel(j), tset, dispId, false)
 		end
 	end
 (*
@@ -102,10 +109,12 @@ fn drawSel(EState cont, ElemState state)
 	match cont.palMode
 	case ForePM do
 		dispId = cont.selTT.dispId
+	case BackPM do
+		dispId = cont.selBT.dispId
 	case ObjPM do
 		dispId = cont.selObj.dispId
 	end
-	drawSprite(0, 0, tset, dispId, false)
+	drawSprite(_R_EDIT, 0, 0, tset, dispId, false)
 end
 
 fn newTileSel() Elem[EState]

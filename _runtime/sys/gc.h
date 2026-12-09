@@ -59,10 +59,13 @@ typedef struct gc_obj {
 	int8_t color;
 	int8_t arrFlag;
 	int32_t _freeId;
-	int32_t _dummy;
 } gc_obj_t;
 
-const size_t GC_OBJ_SIZE = MAX_ALIGN_UP(sizeof(gc_obj_t));
+
+	// hard-coded size to ensure a fixed-size for generation of constant gc objects in sedna
+const size_t GC_HEADER_SIZE = MAX_ALIGN_UP(sizeof(gc_obj_t));
+//_Static_assert(GC_HEADER_SIZE > 32, "GC header size too large");
+const size_t GC_OBJ_SIZE = 32; //MAX_ALIGN_UP(sizeof(gc_obj_t));
 
 	/*
 		gc_array:
@@ -129,6 +132,14 @@ extern void gc_init() {
 	gray_set = (gc_obj_t**) malloc(sizeof(gc_obj_t*) * 1024);
 }
 
+inline static void* _gc_inc(gc_obj_t* obj) {
+	return (void*) (((int8_t*) obj) + GC_OBJ_SIZE);
+}
+
+inline static gc_obj_t* _gc_dec(void* ptr) {
+	return (gc_obj_t*) (((int8_t*) ptr) - GC_OBJ_SIZE);
+}
+
 inline static void* _gc_alloc(int32_t size, gc_type_t* type, int8_t arrFlag) {
 	// initialize object
 	gc_obj_t* obj = (gc_obj_t*) calloc(1, GC_OBJ_SIZE + size);
@@ -141,7 +152,7 @@ inline static void* _gc_alloc(int32_t size, gc_type_t* type, int8_t arrFlag) {
 	gc_head = obj;
 	gc_obj_total = gc_obj_total + 1;
 	//return (void*) (((int8_t*) obj) + GC_OBJ_SIZE);
-	return (void*) (obj + 1);
+	return _gc_inc(obj);
 }
 
 extern void* gc_alloc(int32_t size, gc_type_t* type) {
@@ -162,11 +173,11 @@ extern void* gc_alloc_array(int32_t elemSize, int32_t arrSize, int32_t exSize, i
 	return (void*) array;
 }
 
-void* gc_free(gc_obj_t* obj) {
+void gc_free(gc_obj_t* obj) {
 	#ifndef GC_DEBUG
 		// for array, free the dimension information
 		if (obj->arrFlag) {
-			gc_array_t* array = (gc_array_t*) (obj + 1);
+			gc_array_t* array = (gc_array_t*) (_gc_inc(obj));
 			free(array->data);
 		}
 		// free the object
@@ -192,10 +203,11 @@ void raw_free_array(gc_array_t* arr) {
 }
 
 extern void gc_new_root(void* ptr) {
+	if (ptr == NULL) return;
 	if (gc_root_total >= MAX_ROOTS) {
 		exit_log("Root stack overflow.", "");
 	}
-	gc_roots[gc_root_total] = ((gc_obj_t*) ptr) - 1;
+	gc_roots[gc_root_total] = _gc_dec(ptr);
 	gc_root_total = gc_root_total + 1;
 }
 
@@ -216,10 +228,10 @@ void _gc_mark_elem(int8_t* data, gc_type_t* type) {
 	for (int i = 0; i < type->total; i++) {
 		// read sub-pointer, if not already gray, add to gray set
 		int8_t* subPtr = data + type->offsets[i];
-		gc_obj_t* subObjOff = *((gc_obj_t**) subPtr);
+		void* subObjOff = *((void**) subPtr);
 		if (subObjOff == NULL) continue;
 		//gc_obj_t* subObj = *((gc_obj_t**) subPtr) - 1;
-		gc_obj_t* subObj = subObjOff - 1;
+		gc_obj_t* subObj = _gc_dec(subObjOff);
 		if (subObj->color == GC_WHITE) {
 			subObj->color = GC_GRAY;
 			_gray_push(subObj);
@@ -229,12 +241,12 @@ void _gc_mark_elem(int8_t* data, gc_type_t* type) {
 
 	// assumes every pointer is directly to a gc obj
 void _gc_mark_array_direct(gc_array_t* array) {
-	gc_obj_t** data = (gc_obj_t**) array->data;
+	void** data = (void**) array->data;
 	for (int i = 0; i < array->size; i++) {
-		gc_obj_t* subObjOff = data[i];
+		void* subObjOff = data[i];
 		if (subObjOff == NULL) continue;
 		//gc_obj_t* subObj = data[i] - 1;
-		gc_obj_t* subObj = subObjOff - 1;
+		gc_obj_t* subObj = _gc_dec(subObjOff);
 		if (subObj->color == GC_WHITE) {
 			subObj->color = GC_GRAY;
 			_gray_push(subObj);
@@ -258,12 +270,12 @@ void _gc_mark_obj(gc_obj_t* obj) {
 	// array (with nested pointers) case
 	if (obj->arrFlag == ARR_NEST) {
 		if (obj->type == NULL) _gc_mark_array_direct((gc_array_t*) (obj + 1));
-		else _gc_mark_array_layout((gc_array_t*) (obj + 1), obj->type);
+		else _gc_mark_array_layout((gc_array_t*) _gc_inc(obj), obj->type);
 		return;
 	} else if (obj->arrFlag == ARR_FLAT) return;
 	// find raw ptr, use gc_type info to find each sub-pointer
 	if (obj->type == NULL) return;
-	_gc_mark_elem((int8_t*) (obj + 1), obj->type);
+	_gc_mark_elem((int8_t*) _gc_inc(obj), obj->type);
 	/*gc_type_t* type = obj->type;
 	if (type == NULL) return;
 	int8_t* data = (int8_t*) (obj + 1);*/
@@ -333,7 +345,7 @@ extern void gc_collect() {
 }
 
 extern int8_t _any_builtin_gc_bad(void* _obj) {
-	gc_obj_t* obj = ((gc_obj_t*) _obj) - 1;
+	gc_obj_t* obj = _gc_dec(_obj);
 	return obj->_freeId;
 }
 

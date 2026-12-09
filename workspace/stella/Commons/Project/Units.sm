@@ -1,5 +1,6 @@
 
 const _TPX = 8
+const _PIXEL_FACTOR = 8
 
 fn toTile(Int x) Int
 	return x >> 12
@@ -23,4 +24,20 @@ end
 
 fn tilePixel(Int t) Int
 	return t << 3
+end
+
+fn centerPX(Rect box) Int
+	return box.x.toPixel() + box.width.toPixel() / 2
+end
+
+fn centerPY(Rect box) Int
+	return box.y.toPixel() + box.height.toPixel() / 2
+end
+
+fn pixelUnitf(Int px) Float
+	return px /. 8
+end
+
+fn toUnitf(Int x) Float
+	return x /. 4096
 end

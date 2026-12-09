@@ -42,6 +42,9 @@ end
 	(* object actions *)
 
 union ObjAct =
-	PCAct{ Int sentinel }
+	PCAct
+	| PCLedgeAct
 	| BounceAct
+	| VBounceAct
+	| TestBounceAct{ Int speed }
 	| IdleAct

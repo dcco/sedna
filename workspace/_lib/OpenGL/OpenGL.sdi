@@ -98,7 +98,7 @@ fnPtr glGenQueries(Int n, CPtr[U32] ids)  as glad_glGenQueries
 fnPtr glDeleteQueries(Int n, CPtr[U32] ids)  as glad_glDeleteQueries
 fnPtr glIsQuery(U32 id) U8 as glad_glIsQuery
 fnPtr glBeginQuery(U32 target, U32 id)  as glad_glBeginQuery
-fnPtr gl_endQuery(U32 target)  as glad_gl_endQuery
+fnPtr glEndQuery(U32 target)  as glad_gl_endQuery
 fnPtr glGetQueryiv(U32 target, U32 pname, CPtr[Int] params)  as glad_glGetQueryiv
 fnPtr glGetQueryObjectiv(U32 id, U32 pname, CPtr[Int] params)  as glad_glGetQueryObjectiv
 fnPtr glGetQueryObjectuiv(U32 id, U32 pname, CPtr[U32] params)  as glad_glGetQueryObjectuiv
@@ -218,14 +218,14 @@ fnPtr glEnablei(U32 target, U32 index)  as glad_glEnablei
 fnPtr glDisablei(U32 target, U32 index)  as glad_glDisablei
 fnPtr glIsEnabledi(U32 target, U32 index) U8 as glad_glIsEnabledi
 fnPtr glBeginTransformFeedback(U32 primitiveMode)  as glad_glBeginTransformFeedback
-fnPtr gl_endTransformFeedback()  as glad_gl_endTransformFeedback
+fnPtr glEndTransformFeedback()  as glad_gl_endTransformFeedback
 fnPtr glBindBufferRange(U32 target, U32 index, U32 buffer, I64 offset, I64 size)  as glad_glBindBufferRange
 fnPtr glBindBufferBase(U32 target, U32 index, U32 buffer)  as glad_glBindBufferBase
 fnPtr glTransformFeedbackVaryings(U32 program, Int count, CPtr[CPtr[U8]] varyings, U32 bufferMode)  as glad_glTransformFeedbackVaryings
 fnPtr glGetTransformFeedbackVarying(U32 program, U32 index, Int bufSize, CPtr[Int] length, CPtr[Int] size, CPtr[U32] _type, CPtr[U8] name)  as glad_glGetTransformFeedbackVarying
 fnPtr glClampColor(U32 target, U32 clamp)  as glad_glClampColor
-fnPtr glBeginConditionalR_ender(U32 id, U32 mode)  as glad_glBeginConditionalR_ender
-fnPtr gl_endConditionalR_ender()  as glad_gl_endConditionalR_ender
+fnPtr glBeginConditionalRender(U32 id, U32 mode)  as glad_glBeginConditionalRender
+fnPtr glEndConditionalRender()  as glad_gl_endConditionalRender
 fnPtr glVertexAttribIPointer(U32 index, Int size, U32 _type, Int stride, VPtr pointer)  as glad_glVertexAttribIPointer
 fnPtr glGetVertexAttribIiv(U32 index, U32 pname, CPtr[Int] params)  as glad_glGetVertexAttribIiv
 fnPtr glGetVertexAttribIuiv(U32 index, U32 pname, CPtr[U32] params)  as glad_glGetVertexAttribIuiv
@@ -268,12 +268,12 @@ fnPtr glClearBufferiv(U32 buffer, Int drawbuffer, CPtr[Int] value)  as glad_glCl
 fnPtr glClearBufferuiv(U32 buffer, Int drawbuffer, CPtr[U32] value)  as glad_glClearBufferuiv
 fnPtr glClearBufferfv(U32 buffer, Int drawbuffer, CPtr[Float] value)  as glad_glClearBufferfv
 fnPtr glClearBufferfi(U32 buffer, Int drawbuffer, Float depth, Int stencil)  as glad_glClearBufferfi
-fnPtr glIsR_enderbuffer(U32 r_enderbuffer) U8 as glad_glIsR_enderbuffer
-fnPtr glBindR_enderbuffer(U32 target, U32 r_enderbuffer)  as glad_glBindR_enderbuffer
-fnPtr glDeleteR_enderbuffers(Int n, CPtr[U32] r_enderbuffers)  as glad_glDeleteR_enderbuffers
-fnPtr glGenR_enderbuffers(Int n, CPtr[U32] r_enderbuffers)  as glad_glGenR_enderbuffers
-fnPtr glR_enderbufferStorage(U32 target, U32 internalformat, Int width, Int height)  as glad_glR_enderbufferStorage
-fnPtr glGetR_enderbufferParameteriv(U32 target, U32 pname, CPtr[Int] params)  as glad_glGetR_enderbufferParameteriv
+fnPtr glIsRenderbuffer(U32 r_enderbuffer) U8 as glad_glIsRenderbuffer
+fnPtr glBindRenderbuffer(U32 target, U32 r_enderbuffer)  as glad_glBindRenderbuffer
+fnPtr glDeleteRenderbuffers(Int n, CPtr[U32] r_enderbuffers)  as glad_glDeleteRenderbuffers
+fnPtr glGenRenderbuffers(Int n, CPtr[U32] r_enderbuffers)  as glad_glGenRenderbuffers
+fnPtr glRenderbufferStorage(U32 target, U32 internalformat, Int width, Int height)  as glad_glRenderbufferStorage
+fnPtr glGetRenderbufferParameteriv(U32 target, U32 pname, CPtr[Int] params)  as glad_glGetRenderbufferParameteriv
 fnPtr glIsFramebuffer(U32 framebuffer) U8 as glad_glIsFramebuffer
 fnPtr glBindFramebuffer(U32 target, U32 framebuffer)  as glad_glBindFramebuffer
 fnPtr glDeleteFramebuffers(Int n, CPtr[U32] framebuffers)  as glad_glDeleteFramebuffers
@@ -282,11 +282,11 @@ fnPtr glCheckFramebufferStatus(U32 target) U32 as glad_glCheckFramebufferStatus
 fnPtr glFramebufferTexture1D(U32 target, U32 attachment, U32 textarget, U32 texture, Int level)  as glad_glFramebufferTexture1D
 fnPtr glFramebufferTexture2D(U32 target, U32 attachment, U32 textarget, U32 texture, Int level)  as glad_glFramebufferTexture2D
 fnPtr glFramebufferTexture3D(U32 target, U32 attachment, U32 textarget, U32 texture, Int level, Int zoffset)  as glad_glFramebufferTexture3D
-fnPtr glFramebufferR_enderbuffer(U32 target, U32 attachment, U32 r_enderbuffertarget, U32 r_enderbuffer)  as glad_glFramebufferR_enderbuffer
+fnPtr glFramebufferRenderbuffer(U32 target, U32 attachment, U32 r_enderbuffertarget, U32 r_enderbuffer)  as glad_glFramebufferRenderbuffer
 fnPtr glGetFramebufferAttachmentParameteriv(U32 target, U32 attachment, U32 pname, CPtr[Int] params)  as glad_glGetFramebufferAttachmentParameteriv
 fnPtr glGenerateMipmap(U32 target)  as glad_glGenerateMipmap
 fnPtr glBlitFramebuffer(Int srcX0, Int srcY0, Int srcX1, Int srcY1, Int dstX0, Int dstY0, Int dstX1, Int dstY1, U32 mask, U32 filter)  as glad_glBlitFramebuffer
-fnPtr glR_enderbufferStorageMultisample(U32 target, Int samples, U32 internalformat, Int width, Int height)  as glad_glR_enderbufferStorageMultisample
+fnPtr glRenderbufferStorageMultisample(U32 target, Int samples, U32 internalformat, Int width, Int height)  as glad_glRenderbufferStorageMultisample
 fnPtr glFramebufferTextureLayer(U32 target, U32 attachment, U32 texture, Int level, Int layer)  as glad_glFramebufferTextureLayer
 fnPtr glFlushMappedBufferRange(U32 target, I64 offset, I64 length)  as glad_glFlushMappedBufferRange
 fnPtr glBindVertexArray(U32 array)  as glad_glBindVertexArray
@@ -396,7 +396,7 @@ fnPtr glResumeTransformFeedback()  as glad_glResumeTransformFeedback
 fnPtr glDrawTransformFeedback(U32 mode, U32 id)  as glad_glDrawTransformFeedback
 fnPtr glDrawTransformFeedbackStream(U32 mode, U32 id, U32 stream)  as glad_glDrawTransformFeedbackStream
 fnPtr glBeginQueryIndexed(U32 target, U32 index, U32 id)  as glad_glBeginQueryIndexed
-fnPtr gl_endQueryIndexed(U32 target, U32 index)  as glad_gl_endQueryIndexed
+fnPtr glEndQueryIndexed(U32 target, U32 index)  as glad_gl_endQueryIndexed
 fnPtr glGetQueryIndexediv(U32 target, U32 index, U32 pname, CPtr[Int] params)  as glad_glGetQueryIndexediv
 fnPtr glReleaseShaderCompiler()  as glad_glReleaseShaderCompiler
 fnPtr glShaderBinary(Int count, CPtr[U32] shaders, U32 binaryFormat, VPtr binary, Int length)  as glad_glShaderBinary
@@ -571,7 +571,7 @@ fnPtr glGetNamedBufferParameteri64v(U32 buffer, U32 pname, CPtr[I64] params)  as
 fnPtr glGetNamedBufferPointerv(U32 buffer, U32 pname, VPtr params)  as glad_glGetNamedBufferPointerv
 fnPtr glGetNamedBufferSubData(U32 buffer, I64 offset, I64 size, VPtr data)  as glad_glGetNamedBufferSubData
 fnPtr glCreateFramebuffers(Int n, CPtr[U32] framebuffers)  as glad_glCreateFramebuffers
-fnPtr glNamedFramebufferR_enderbuffer(U32 framebuffer, U32 attachment, U32 r_enderbuffertarget, U32 r_enderbuffer)  as glad_glNamedFramebufferR_enderbuffer
+fnPtr glNamedFramebufferRenderbuffer(U32 framebuffer, U32 attachment, U32 r_enderbuffertarget, U32 r_enderbuffer)  as glad_glNamedFramebufferRenderbuffer
 fnPtr glNamedFramebufferParameteri(U32 framebuffer, U32 pname, Int param)  as glad_glNamedFramebufferParameteri
 fnPtr glNamedFramebufferTexture(U32 framebuffer, U32 attachment, U32 texture, Int level)  as glad_glNamedFramebufferTexture
 fnPtr glNamedFramebufferTextureLayer(U32 framebuffer, U32 attachment, U32 texture, Int level, Int layer)  as glad_glNamedFramebufferTextureLayer
@@ -588,10 +588,10 @@ fnPtr glBlitNamedFramebuffer(U32 readFramebuffer, U32 drawFramebuffer, Int srcX0
 fnPtr glCheckNamedFramebufferStatus(U32 framebuffer, U32 target) U32 as glad_glCheckNamedFramebufferStatus
 fnPtr glGetNamedFramebufferParameteriv(U32 framebuffer, U32 pname, CPtr[Int] param)  as glad_glGetNamedFramebufferParameteriv
 fnPtr glGetNamedFramebufferAttachmentParameteriv(U32 framebuffer, U32 attachment, U32 pname, CPtr[Int] params)  as glad_glGetNamedFramebufferAttachmentParameteriv
-fnPtr glCreateR_enderbuffers(Int n, CPtr[U32] r_enderbuffers)  as glad_glCreateR_enderbuffers
-fnPtr glNamedR_enderbufferStorage(U32 r_enderbuffer, U32 internalformat, Int width, Int height)  as glad_glNamedR_enderbufferStorage
-fnPtr glNamedR_enderbufferStorageMultisample(U32 r_enderbuffer, Int samples, U32 internalformat, Int width, Int height)  as glad_glNamedR_enderbufferStorageMultisample
-fnPtr glGetNamedR_enderbufferParameteriv(U32 r_enderbuffer, U32 pname, CPtr[Int] params)  as glad_glGetNamedR_enderbufferParameteriv
+fnPtr glCreateRenderbuffers(Int n, CPtr[U32] r_enderbuffers)  as glad_glCreateRenderbuffers
+fnPtr glNamedRenderbufferStorage(U32 r_enderbuffer, U32 internalformat, Int width, Int height)  as glad_glNamedRenderbufferStorage
+fnPtr glNamedRenderbufferStorageMultisample(U32 r_enderbuffer, Int samples, U32 internalformat, Int width, Int height)  as glad_glNamedRenderbufferStorageMultisample
+fnPtr glGetNamedRenderbufferParameteriv(U32 r_enderbuffer, U32 pname, CPtr[Int] params)  as glad_glGetNamedRenderbufferParameteriv
 fnPtr glCreateTextures(U32 target, Int n, CPtr[U32] textures)  as glad_glCreateTextures
 fnPtr glTextureBuffer(U32 texture, U32 internalformat, U32 buffer)  as glad_glTextureBuffer
 fnPtr glTextureBufferRange(U32 texture, U32 internalformat, U32 buffer, I64 offset, I64 size)  as glad_glTextureBufferRange
@@ -763,8 +763,8 @@ fnPtr glDepthRangeArraydvNV(U32 first, Int count, CPtr[F64] v)  as glad_glDepthR
 fnPtr glDepthRangeIndexeddNV(U32 index, F64 n, F64 f)  as glad_glDepthRangeIndexeddNV
 fnPtr glBlendBarrierKHR()  as glad_glBlendBarrierKHR
 fnPtr glMaxShaderCompilerThreadsKHR(U32 count)  as glad_glMaxShaderCompilerThreadsKHR
-fnPtr glR_enderbufferStorageMultisampleAdvancedAMD(U32 target, Int samples, Int storageSamples, U32 internalformat, Int width, Int height)  as glad_glR_enderbufferStorageMultisampleAdvancedAMD
-fnPtr glNamedR_enderbufferStorageMultisampleAdvancedAMD(U32 r_enderbuffer, Int samples, Int storageSamples, U32 internalformat, Int width, Int height)  as glad_glNamedR_enderbufferStorageMultisampleAdvancedAMD
+fnPtr glRenderbufferStorageMultisampleAdvancedAMD(U32 target, Int samples, Int storageSamples, U32 internalformat, Int width, Int height)  as glad_glRenderbufferStorageMultisampleAdvancedAMD
+fnPtr glNamedRenderbufferStorageMultisampleAdvancedAMD(U32 r_enderbuffer, Int samples, Int storageSamples, U32 internalformat, Int width, Int height)  as glad_glNamedRenderbufferStorageMultisampleAdvancedAMD
 fnPtr glGetPerfMonitorGroupsAMD(CPtr[Int] numGroups, Int groupsSize, CPtr[U32] groups)  as glad_glGetPerfMonitorGroupsAMD
 fnPtr glGetPerfMonitorCountersAMD(U32 group, CPtr[Int] numCounters, CPtr[Int] maxActiveCounters, Int counterSize, CPtr[U32] counters)  as glad_glGetPerfMonitorCountersAMD
 fnPtr glGetPerfMonitorGroupStringAMD(U32 group, Int bufSize, CPtr[Int] length, CPtr[U8] groupString)  as glad_glGetPerfMonitorGroupStringAMD
@@ -774,7 +774,7 @@ fnPtr glGenPerfMonitorsAMD(Int n, CPtr[U32] monitors)  as glad_glGenPerfMonitors
 fnPtr glDeletePerfMonitorsAMD(Int n, CPtr[U32] monitors)  as glad_glDeletePerfMonitorsAMD
 fnPtr glSelectPerfMonitorCountersAMD(U32 monitor, U8 enable, U32 group, Int numCounters, CPtr[U32] counterList)  as glad_glSelectPerfMonitorCountersAMD
 fnPtr glBeginPerfMonitorAMD(U32 monitor)  as glad_glBeginPerfMonitorAMD
-fnPtr gl_endPerfMonitorAMD(U32 monitor)  as glad_gl_endPerfMonitorAMD
+fnPtr glEndPerfMonitorAMD(U32 monitor)  as glad_gl_endPerfMonitorAMD
 fnPtr glGetPerfMonitorCounterDataAMD(U32 monitor, U32 pname, Int dataSize, CPtr[U32] data, CPtr[Int] bytesWritten)  as glad_glGetPerfMonitorCounterDataAMD
 fnPtr glEGLImageTargetTexStorageEXT(U32 target, VPtr image, CPtr[Int] attrib_list)  as glad_glEGLImageTargetTexStorageEXT
 fnPtr glEGLImageTargetTextureStorageEXT(U32 texture, VPtr image, CPtr[Int] attrib_list)  as glad_glEGLImageTargetTextureStorageEXT
@@ -826,15 +826,15 @@ fnPtr glMultiTexEnvfEXT(U32 texunit, U32 target, U32 pname, Float param)  as gla
 fnPtr glMultiTexEnvfvEXT(U32 texunit, U32 target, U32 pname, CPtr[Float] params)  as glad_glMultiTexEnvfvEXT
 fnPtr glMultiTexEnviEXT(U32 texunit, U32 target, U32 pname, Int param)  as glad_glMultiTexEnviEXT
 fnPtr glMultiTexEnvivEXT(U32 texunit, U32 target, U32 pname, CPtr[Int] params)  as glad_glMultiTexEnvivEXT
-fnPtr glMultiTexG_endEXT(U32 texunit, U32 coord, U32 pname, F64 param)  as glad_glMultiTexG_endEXT
-fnPtr glMultiTexG_endvEXT(U32 texunit, U32 coord, U32 pname, CPtr[F64] params)  as glad_glMultiTexG_endvEXT
+fnPtr glMultiTexGendEXT(U32 texunit, U32 coord, U32 pname, F64 param)  as glad_glMultiTexG_endEXT
+fnPtr glMultiTexGendvEXT(U32 texunit, U32 coord, U32 pname, CPtr[F64] params)  as glad_glMultiTexG_endvEXT
 fnPtr glMultiTexGenfEXT(U32 texunit, U32 coord, U32 pname, Float param)  as glad_glMultiTexGenfEXT
 fnPtr glMultiTexGenfvEXT(U32 texunit, U32 coord, U32 pname, CPtr[Float] params)  as glad_glMultiTexGenfvEXT
 fnPtr glMultiTexGeniEXT(U32 texunit, U32 coord, U32 pname, Int param)  as glad_glMultiTexGeniEXT
 fnPtr glMultiTexGenivEXT(U32 texunit, U32 coord, U32 pname, CPtr[Int] params)  as glad_glMultiTexGenivEXT
 fnPtr glGetMultiTexEnvfvEXT(U32 texunit, U32 target, U32 pname, CPtr[Float] params)  as glad_glGetMultiTexEnvfvEXT
 fnPtr glGetMultiTexEnvivEXT(U32 texunit, U32 target, U32 pname, CPtr[Int] params)  as glad_glGetMultiTexEnvivEXT
-fnPtr glGetMultiTexG_endvEXT(U32 texunit, U32 coord, U32 pname, CPtr[F64] params)  as glad_glGetMultiTexG_endvEXT
+fnPtr glGetMultiTexGendvEXT(U32 texunit, U32 coord, U32 pname, CPtr[F64] params)  as glad_glGetMultiTexG_endvEXT
 fnPtr glGetMultiTexGenfvEXT(U32 texunit, U32 coord, U32 pname, CPtr[Float] params)  as glad_glGetMultiTexGenfvEXT
 fnPtr glGetMultiTexGenivEXT(U32 texunit, U32 coord, U32 pname, CPtr[Int] params)  as glad_glGetMultiTexGenivEXT
 fnPtr glMultiTexParameteriEXT(U32 texunit, U32 target, U32 pname, Int param)  as glad_glMultiTexParameteriEXT
@@ -957,15 +957,15 @@ fnPtr glGetNamedProgramLocalParameterdvEXT(U32 program, U32 target, U32 index, C
 fnPtr glGetNamedProgramLocalParameterfvEXT(U32 program, U32 target, U32 index, CPtr[Float] params)  as glad_glGetNamedProgramLocalParameterfvEXT
 fnPtr glGetNamedProgramivEXT(U32 program, U32 target, U32 pname, CPtr[Int] params)  as glad_glGetNamedProgramivEXT
 fnPtr glGetNamedProgramStringEXT(U32 program, U32 target, U32 pname, VPtr string)  as glad_glGetNamedProgramStringEXT
-fnPtr glNamedR_enderbufferStorageEXT(U32 r_enderbuffer, U32 internalformat, Int width, Int height)  as glad_glNamedR_enderbufferStorageEXT
-fnPtr glGetNamedR_enderbufferParameterivEXT(U32 r_enderbuffer, U32 pname, CPtr[Int] params)  as glad_glGetNamedR_enderbufferParameterivEXT
-fnPtr glNamedR_enderbufferStorageMultisampleEXT(U32 r_enderbuffer, Int samples, U32 internalformat, Int width, Int height)  as glad_glNamedR_enderbufferStorageMultisampleEXT
-fnPtr glNamedR_enderbufferStorageMultisampleCoverageEXT(U32 r_enderbuffer, Int coverageSamples, Int colorSamples, U32 internalformat, Int width, Int height)  as glad_glNamedR_enderbufferStorageMultisampleCoverageEXT
+fnPtr glNamedRenderbufferStorageEXT(U32 r_enderbuffer, U32 internalformat, Int width, Int height)  as glad_glNamedRenderbufferStorageEXT
+fnPtr glGetNamedRenderbufferParameterivEXT(U32 r_enderbuffer, U32 pname, CPtr[Int] params)  as glad_glGetNamedRenderbufferParameterivEXT
+fnPtr glNamedRenderbufferStorageMultisampleEXT(U32 r_enderbuffer, Int samples, U32 internalformat, Int width, Int height)  as glad_glNamedRenderbufferStorageMultisampleEXT
+fnPtr glNamedRenderbufferStorageMultisampleCoverageEXT(U32 r_enderbuffer, Int coverageSamples, Int colorSamples, U32 internalformat, Int width, Int height)  as glad_glNamedRenderbufferStorageMultisampleCoverageEXT
 fnPtr glCheckNamedFramebufferStatusEXT(U32 framebuffer, U32 target) U32 as glad_glCheckNamedFramebufferStatusEXT
 fnPtr glNamedFramebufferTexture1DEXT(U32 framebuffer, U32 attachment, U32 textarget, U32 texture, Int level)  as glad_glNamedFramebufferTexture1DEXT
 fnPtr glNamedFramebufferTexture2DEXT(U32 framebuffer, U32 attachment, U32 textarget, U32 texture, Int level)  as glad_glNamedFramebufferTexture2DEXT
 fnPtr glNamedFramebufferTexture3DEXT(U32 framebuffer, U32 attachment, U32 textarget, U32 texture, Int level, Int zoffset)  as glad_glNamedFramebufferTexture3DEXT
-fnPtr glNamedFramebufferR_enderbufferEXT(U32 framebuffer, U32 attachment, U32 r_enderbuffertarget, U32 r_enderbuffer)  as glad_glNamedFramebufferR_enderbufferEXT
+fnPtr glNamedFramebufferRenderbufferEXT(U32 framebuffer, U32 attachment, U32 r_enderbuffertarget, U32 r_enderbuffer)  as glad_glNamedFramebufferRenderbufferEXT
 fnPtr glGetNamedFramebufferAttachmentParameterivEXT(U32 framebuffer, U32 attachment, U32 pname, CPtr[Int] params)  as glad_glGetNamedFramebufferAttachmentParameterivEXT
 fnPtr glGenerateTextureMipmapEXT(U32 texture, U32 target)  as glad_glGenerateTextureMipmapEXT
 fnPtr glGenerateMultiTexMipmapEXT(U32 texunit, U32 target)  as glad_glGenerateMultiTexMipmapEXT
@@ -977,8 +977,8 @@ fnPtr glNamedCopyBufferSubDataEXT(U32 readBuffer, U32 writeBuffer, I64 readOffse
 fnPtr glNamedFramebufferTextureEXT(U32 framebuffer, U32 attachment, U32 texture, Int level)  as glad_glNamedFramebufferTextureEXT
 fnPtr glNamedFramebufferTextureLayerEXT(U32 framebuffer, U32 attachment, U32 texture, Int level, Int layer)  as glad_glNamedFramebufferTextureLayerEXT
 fnPtr glNamedFramebufferTextureFaceEXT(U32 framebuffer, U32 attachment, U32 texture, Int level, U32 face)  as glad_glNamedFramebufferTextureFaceEXT
-fnPtr glTextureR_enderbufferEXT(U32 texture, U32 target, U32 r_enderbuffer)  as glad_glTextureR_enderbufferEXT
-fnPtr glMultiTexR_enderbufferEXT(U32 texunit, U32 target, U32 r_enderbuffer)  as glad_glMultiTexR_enderbufferEXT
+fnPtr glTextureRenderbufferEXT(U32 texture, U32 target, U32 r_enderbuffer)  as glad_glTextureRenderbufferEXT
+fnPtr glMultiTexRenderbufferEXT(U32 texunit, U32 target, U32 r_enderbuffer)  as glad_glMultiTexRenderbufferEXT
 fnPtr glVertexArrayVertexOffsetEXT(U32 vaobj, U32 buffer, Int size, U32 _type, Int stride, I64 offset)  as glad_glVertexArrayVertexOffsetEXT
 fnPtr glVertexArrayColorOffsetEXT(U32 vaobj, U32 buffer, Int size, U32 _type, Int stride, I64 offset)  as glad_glVertexArrayColorOffsetEXT
 fnPtr glVertexArrayEdgeFlagOffsetEXT(U32 vaobj, U32 buffer, Int stride, I64 offset)  as glad_glVertexArrayEdgeFlagOffsetEXT
@@ -1060,7 +1060,7 @@ fnPtr glApplyFramebufferAttachmentCMAAINTEL()  as glad_glApplyFramebufferAttachm
 fnPtr glBeginPerfQueryINTEL(U32 queryHandle)  as glad_glBeginPerfQueryINTEL
 fnPtr glCreatePerfQueryINTEL(U32 queryId, CPtr[U32] queryHandle)  as glad_glCreatePerfQueryINTEL
 fnPtr glDeletePerfQueryINTEL(U32 queryHandle)  as glad_glDeletePerfQueryINTEL
-fnPtr gl_endPerfQueryINTEL(U32 queryHandle)  as glad_gl_endPerfQueryINTEL
+fnPtr glEndPerfQueryINTEL(U32 queryHandle)  as glad_gl_endPerfQueryINTEL
 fnPtr glGetFirstPerfQueryIdINTEL(CPtr[U32] queryId)  as glad_glGetFirstPerfQueryIdINTEL
 fnPtr glGetNextPerfQueryIdINTEL(U32 queryId, CPtr[U32] nextQueryId)  as glad_glGetNextPerfQueryIdINTEL
 fnPtr glGetPerfCounterInfoINTEL(U32 queryId, U32 counterId, U32 counterNameLength, CPtr[U8] counterName, U32 counterDescLength, CPtr[U8] counterDesc, CPtr[U32] counterOffset, CPtr[U32] counterDataSize, CPtr[U32] counter_typeEnum, CPtr[U32] counterData_typeEnum, CPtr[U64] rawCounterMaxValue)  as glad_glGetPerfCounterInfoINTEL
@@ -1106,8 +1106,8 @@ fnPtr glListDrawCommandsStatesClientNV(U32 list, U32 segment, VPtr indirects, CP
 fnPtr glCommandListSegmentsNV(U32 list, U32 segments)  as glad_glCommandListSegmentsNV
 fnPtr glCompileCommandListNV(U32 list)  as glad_glCompileCommandListNV
 fnPtr glCallCommandListNV(U32 list)  as glad_glCallCommandListNV
-fnPtr glBeginConditionalR_enderNV(U32 id, U32 mode)  as glad_glBeginConditionalR_enderNV
-fnPtr gl_endConditionalR_enderNV()  as glad_gl_endConditionalR_enderNV
+fnPtr glBeginConditionalRenderNV(U32 id, U32 mode)  as glad_glBeginConditionalRenderNV
+fnPtr glendConditionalRenderNV()  as glad_gl_endConditionalRenderNV
 fnPtr glSubpixelPrecisionBiasNV(U32 xbits, U32 ybits)  as glad_glSubpixelPrecisionBiasNV
 fnPtr glConservativeRasterParameterfNV(U32 pname, Float value)  as glad_glConservativeRasterParameterfNV
 fnPtr glConservativeRasterParameteriNV(U32 pname, Int param)  as glad_glConservativeRasterParameteriNV
@@ -1123,7 +1123,7 @@ fnPtr glFragmentCoverageColorNV(U32 color)  as glad_glFragmentCoverageColorNV
 fnPtr glCoverageModulationTableNV(Int n, CPtr[Float] v)  as glad_glCoverageModulationTableNV
 fnPtr glGetCoverageModulationTableNV(Int bufSize, CPtr[Float] v)  as glad_glGetCoverageModulationTableNV
 fnPtr glCoverageModulationNV(U32 components)  as glad_glCoverageModulationNV
-fnPtr glR_enderbufferStorageMultisampleCoverageNV(U32 target, Int coverageSamples, Int colorSamples, U32 internalformat, Int width, Int height)  as glad_glR_enderbufferStorageMultisampleCoverageNV
+fnPtr glRenderbufferStorageMultisampleCoverageNV(U32 target, Int coverageSamples, Int colorSamples, U32 internalformat, Int width, Int height)  as glad_glRenderbufferStorageMultisampleCoverageNV
 fnPtr glUniform1i64NV(Int location, I64 x)  as glad_glUniform1i64NV
 fnPtr glUniform2i64NV(Int location, I64 x, I64 y)  as glad_glUniform2i64NV
 fnPtr glUniform3i64NV(Int location, I64 x, I64 y, I64 z)  as glad_glUniform3i64NV

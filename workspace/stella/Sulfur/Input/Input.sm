@@ -10,7 +10,7 @@ struct Input{
 	1d[Bool] mbPress
 }
 
-fn nullInput() Input
+(*fn nullInput() Input
 	return new Input{
 		window = null,
 		keyDown = new 1d[~Bool],
@@ -18,7 +18,7 @@ fn nullInput() Input
 		mbDown = new 1d[~Bool],
 		mbPress = new 1d[~Bool]
 	}
-end
+end*)
 
 fn newInput(Window window) Input
 	return new Input{

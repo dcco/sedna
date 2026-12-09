@@ -6,14 +6,14 @@ struct ImageMap{
 	1d[Sprite?] spriteStore
 }
 
-fn nullImageMap() ImageMap
+(*fn nullImageMap() ImageMap
 	return new ImageMap{
 		arr = nullTexArray(),
 		arrSlot = 0,
 		imageStore = new 1d[~TexImage?],
 		spriteStore = new 1d[~Sprite?]
 	}
-end
+end*)
 
 fn newImageMap(TexArray arr) ImageMap
 	return new ImageMap{

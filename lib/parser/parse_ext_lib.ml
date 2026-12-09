@@ -46,7 +46,11 @@ let parseExtDec: ext_dec parser = fun tkList -> match tkList with
 		let* (x, tkRem2) = parseDeclTId "External Type" tkRem in Valid (TypeExt(x, p), tkRem2)
 	| (FN, p) :: tkRem -> parseFnContent false p tkRem
 	| (FNPTR, p) :: tkRem -> parseFnContent true p tkRem
-	| tk :: _ -> Error (BadToken_Err(tk, "External Lib Dec"))
+	| tk :: _ ->
+		let* (dl, tkRem) = parseDec tkList in (match dl with
+			[TDefDec(x, td, p)] -> Valid (TypeDecExt(qr x, td, p), tkRem)
+			| _ -> Error (BadToken_Err(tk, "External Lib Dec"))
+		)
 	| _ -> Error (EOF_Err "External Lib Dec")
 
 let parseExtIface (tkList: token list): (ext_dec list) parse_res =

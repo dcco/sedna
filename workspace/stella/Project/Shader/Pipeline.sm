@@ -1,0 +1,269 @@
+
+const _ZOOM = 3
+
+	(* setup *)
+
+fn lightMat() 1d[Float]
+	var lightPos = (-20.0, -20.0, -0.0)
+	var targetPos = (0.0, 0.0, -30.0)
+	var lMat = idMat()
+	lookAt(lMat, lightPos, targetPos, (0.0, 1.0, 0.0))
+	return lMat
+end
+
+fn ssaoSamples() 1d[Float]
+	var samples = new 1d(64 * 3)[.. 0.0]
+	for i < 64 do
+		var v = (randomFloat() * 2.0 - 1.0, randomFloat() * 2.0 - 1.0, randomFloat())
+		var r = i /. 64
+		v = v.vecNorm()
+		v = v.vecMul(lerp(0.1, 1.0, r * r))
+		samples[i * 3] = v.1
+		samples[i * 3 + 1] = v.2
+		samples[i * 3 + 2] = v.3
+	end
+	return samples
+end
+
+fn noiseTex() FloatImage
+	var noiseList = new 1d(16 * 4)[.. 0.0]
+	for i < 16 do
+		noiseList[i * 4] = (randomFloat() * 2.0) - 1.0
+		noiseList[i * 4 + 1] = (randomFloat() * 2.0) - 1.0
+		noiseList[i * 4 + 2] = 0.0
+		noiseList[i * 4 + 3] = 1.0
+	end
+	return newFloatImage(4, 4, noiseList)
+end
+
+	(* main pipeline *)
+
+struct Pipeline{
+	-- 2d layers
+	Shader base2d,
+	CaptureCard cc,
+	-- 3d layers
+	FrameBuffer shadow,
+	FrameBuffer geo,
+	FrameBuffer ssao,
+	FrameBuffer light,
+	FrameBuffer backFar,
+	Shader composite,
+	-- matrices
+	1d[Float] shadowPMat,
+	1d[Float] lightMat,
+	1d[Float] samples,
+	FloatImage noiseTex
+}
+
+fn attrList2d() 1d[ShaderAttrDef]
+	return new 1d[
+		ShaderAttrDef[3, _GL_FLOAT, toRawOffset(0)], -- POS: add 4*3, 0 + 12 = 12
+		ShaderAttrDef[2, _GL_FLOAT, toRawOffset(12)], -- SIZE: add 4*2, 12 + 8 = 20
+		ShaderAttrDef[1, _GL_UNSIGNED_INT, toRawOffset(20)], -- COLOR: add 4, 20 + 4 = 24
+		ShaderAttrDef[1, _GL_FLOAT, toRawOffset(24)], -- TEXID: add 4, 24 + 4 = 28
+		ShaderAttrDef[2, _GL_FLOAT, toRawOffset(28)], -- UV POS: add 4*2, 28 + 8 = 36
+		ShaderAttrDef[2, _GL_FLOAT, toRawOffset(36)] -- UV SIZE: add 4*2, 36 + 8 = 44
+	]
+end
+
+fn attrList3d() 1d[ShaderAttrDef]
+	return new 1d[
+		ShaderAttrDef[3, _GL_FLOAT, toRawOffset(0)], -- POS: add 4*3, 0 + 12 = 12
+		ShaderAttrDef[1, _GL_UNSIGNED_INT, toRawOffset(12)], -- COLOR: add 4, 12 + 4 = 16
+		ShaderAttrDef[1, _GL_FLOAT, toRawOffset(16)], -- TEXID: add 4, 16 + 4 = 20
+		ShaderAttrDef[2, _GL_FLOAT, toRawOffset(20)], -- UV POS: add 4*2, 20 + 8 = 28
+		ShaderAttrDef[2, _GL_FLOAT, toRawOffset(28)] -- UV SIZE: add 4*2, 28 + 8 = 36
+	]
+end
+
+fn select(1d[ShaderAttrDef] attrList, 1d[Int] idList) 1d[ShaderAttrDef]
+	var retList = new 1d[~ShaderAttrDef]
+	for i < |idList| do
+		retList += attrList[idList[i]]
+	end
+	return retList
+end
+
+fn initPipeline(Int w, Int h, Int zoom) Pipeline
+	var (cw, ch) = (ceil(w /. zoom), ceil(h /. zoom))
+
+	-- base 2d drawing
+	var base2Def = new ShaderDef{
+		normalsFlag = false,
+		uSampler = "uSampler",
+		uPers = "uPMat",
+		instAttrList = attrList2d(),
+		instSize = 44,
+		uniformList = new 1d[~String],
+		uTexList = null
+	}
+	var base2Shader = initShader("base2", cString(cLoad("base2.vs")), cString(cLoad("base2.fs")), base2Def)
+
+	-- shadow buffer
+	var shadAttrList = attrList3d().select(new 1d[0, 2, 3, 4])
+	var shadowDef = new ShaderDef{
+		normalsFlag = false,
+		uSampler = "uSampler",
+		uPers = null,
+		instAttrList = shadAttrList,
+		instSize = 36,
+		uniformList = new 1d["uPMat", "uMVMat", "uLightMat"],
+		uTexList = null
+	}
+	var shadowShader = initShader("shadow", cString(cLoad("shadow.vs")), cString(cLoad("shadow.fs")), shadowDef)
+
+	-- geometry buffer
+	var geoDef = new ShaderDef{
+		normalsFlag = true,
+		uSampler = "uSampler",
+		uPers = "uPMat",
+		instAttrList = attrList3d(),
+		instSize = 36,
+		uniformList = new 1d["uMVMat", "uLightMat", "shadowPMat"],
+		uTexList = new 1d["uShadowMap"]
+	}
+	var geoShader = initShader("geometry", cString(cLoad("geometry.vs")), cString(cLoad("geometry.fs")), geoDef)
+
+	-- ssao buffer
+	var ssaoDef = new ShaderDef{
+		normalsFlag = false,
+		uSampler = null,
+		uPers = "uPMat",
+		instAttrList = new 1d[~ShaderAttrDef],
+		instSize = 0,
+		uniformList = new 1d["samples"],
+		uTexList = new 1d["gPos", "gNorm", "texNoise"]
+	}
+	var ssaoShader = initShader("ssao", cString(cLoad("ssao.vs")), cString(cLoad("ssao.fs")), ssaoDef)
+
+	-- final (main) pass
+	var lightDef = new ShaderDef{
+		normalsFlag = false,
+		uSampler = null,
+		uPers = null,
+		instAttrList = new 1d[~ShaderAttrDef],
+		instSize = 0,
+		uniformList = new 1d[~String],
+		uTexList = new 1d["gPos", "gNorm", "gColor", "gSpec", "occlusion"]
+	}
+	var lightShader = initShader("light", cString(cLoad("light.vs")), cString(cLoad("light.fs")), lightDef)
+
+	-- background (far) pass
+	var backFarDef = new ShaderDef{
+		normalsFlag = false,
+		uSampler = null,
+		uPers = null,
+		instAttrList = new 1d[~ShaderAttrDef],
+		instSize = 0,
+		uniformList = new 1d[~String],
+		uTexList = new 1d[~String]
+	}
+	var backFarShader = initShader("back_far", cString(cLoad("back_far.vs")), cString(cLoad("back_far.fs")), backFarDef)
+
+	-- final composite
+	var compositeDef = new ShaderDef{
+		normalsFlag = false,
+		uSampler = null,
+		uPers = null,
+		instAttrList = new 1d[~ShaderAttrDef],
+		instSize = 0,
+		uniformList = new 1d[~String],
+		uTexList = new 1d["gSampler"]
+	}
+	-- test 3d drawing
+	(*var test3Def = new ShaderDef{
+		normalsFlag = false,
+		uSampler = "uSampler",
+		uPers = "uPMat",
+		instAttrList = attrList3d(),
+		instSize = 36,
+		uniformList = new 1d["uMVMat"],
+		uTexList = null
+	}
+	var test3Shader = initShader("test3", cString(cLoad("test3.vs")), cString(cLoad("test3.fs")), test3Def)
+	test3d = test3Shader,
+	*)
+
+	-- create "capture card" (does pixel-perfect zoom)
+	var cc = newCaptureCard(w, h, _ZOOM)
+	var aspect = h /. w
+
+	var pipe = new Pipeline{
+		base2d = base2Shader,
+		cc = cc,
+		shadow = newFrameBuffer(shadowShader, 2048, 2048, new 1d[FBODepth]),
+		geo = newFrameBuffer(geoShader, w, h, new 1d[FBOColor, FBOColor, FBOColor, FBOColor, FBORender]),
+		ssao = newFrameBuffer(ssaoShader, w, h, new 1d[FBOColor]),
+		light = newFrameBuffer(lightShader, w, h, new 1d[FBOColor]),
+		backFar = newFrameBuffer(backFarShader, w, h, new 1d[FBOColor]),
+		composite = initShader("composite", cString(cLoad("composite.vs")), cString(cLoad("composite.fs")), compositeDef),
+		shadowPMat = orthoMat(-30.0, 30.0, 30.0 * aspect, -30.0 * aspect, 0.1, 300.0),
+		lightMat = lightMat(),
+		samples = ssaoSamples(),
+		noiseTex = noiseTex()
+	}
+	return pipe
+end
+
+fn render(Pipeline pipe, CameraS cx)
+	-- ### 2D PHASE
+	-- base 2d main draw
+	GS.sf.clear(false)
+	pipe.base2d.useShader()
+	GS.sf.render2d(pipe.base2d, 0)
+	-- capture card (does pixel-perfect zoom)
+	pipe.cc.copy()
+	-- ### MAIN 3D PHASE
+	-- shadow render
+	pipe.shadow.useFBO()
+	pipe.shadow.clear()
+	glUniformMatrix4fv(pipe.shadow.uniform(0), 1, _0b, toCPtr(pipe.shadowPMat))
+	glUniformMatrix4fv(pipe.shadow.uniform(1), 1, _0b, toCPtr(cx.camMat))
+	glUniformMatrix4fv(pipe.shadow.uniform(2), 1, _0b, toCPtr(pipe.lightMat))
+	GS.sf.render3d(pipe.shadow.shader, 0)
+	-- geometry render
+	pipe.geo.useFBO()
+	pipe.geo.clear()
+	loadTexture(1, pipe.shadow, 0)
+	glUniformMatrix4fv(pipe.geo.uniform(0), 1, _0b, toCPtr(cx.camMat))
+	glUniformMatrix4fv(pipe.geo.uniform(1), 1, _0b, toCPtr(pipe.lightMat))
+	glUniformMatrix4fv(pipe.geo.uniform(2), 1, _0b, toCPtr(pipe.shadowPMat))
+	GS.sf.render3d(pipe.geo.shader, 0)
+	-- ssao pass
+	pipe.ssao.useFBO()
+	pipe.ssao.clear()
+	glUniformMatrix4fv(pipe.ssao.shader.uPers, 1, _0b, toCPtr(sf.pMat))
+	glUniform3fv(pipe.ssao.uniform(0), 64, toCPtr(pipe.samples))
+	loadTexture(1, pipe.geo, 0)
+	loadTexture(2, pipe.geo, 1)
+	loadTextureLit(3, pipe.noiseTex)
+	GS.sf.renderNoInst(pipe.ssao.shader, sf.screenQuad)
+	-- light render
+	pipe.light.useFBO()
+	pipe.light.clear()
+	loadTexture(1, pipe.geo, 0)
+	loadTexture(2, pipe.geo, 1)
+	loadTexture(3, pipe.geo, 2)
+	loadTexture(4, pipe.geo, 3)
+	loadTexture(5, pipe.ssao, 0)
+	GS.sf.renderNoInst(pipe.light.shader, sf.screenQuad)
+	-- ### BACKGROUND COMPOSITE PHASE
+	-- plain background (far)
+	pipe.backFar.useFBO()
+	pipe.backFar.clear()
+	GS.sf.renderNoInst(pipe.backFar.shader, sf.screenQuad)
+	-- final composite
+	glDisable(_GL_DEPTH_TEST)
+	pipe.composite.useShader()
+	GS.sf.clear(true)
+	loadTexture(1, pipe.backFar, 0)
+	GS.sf.renderNoInst(pipe.composite, sf.screenQuad)
+	loadTexture(1, pipe.light, 0)
+	GS.sf.renderNoInst(pipe.composite, sf.screenQuad)
+	-- ### 2D OVERLAY REDRAW
+	-- redraw from capture card
+	pipe.base2d.useShader()
+	GS.sf.renderCustom(pipe.base2d, pipe.cc.arr, pipe.cc.rl)
+	glEnable(_GL_DEPTH_TEST)
+end

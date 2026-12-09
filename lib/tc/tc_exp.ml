@@ -342,6 +342,9 @@ let tc_struct_lookup (env: type_env) (ctor: canon_name)
 
 let rec tc_exp (env: type_env) (e: r_exp): (gen_exp * lhs_type) tc_res = match e with
 	ConstExp(c, _) -> Valid (ConstExpC c, tc_const c)
+	| NullConstExp(tau_o, _) ->
+		let tau' = (match tau_o with Some t' -> LT t' | None -> NullLT) in
+		Valid (ConstExpC NullConst, tau')
 	| TConstExp(t, _) -> Valid (SizeExpC t, LT (TValTy t))
 	| VarExp(x, p) -> 
 		let* (x', tau) = tc_var env x p in
@@ -832,6 +835,12 @@ let rec tc_stmt (cont: fun_cont) (env: type_env) (s: r_stmt) (tau_r: g_type): (t
 				let* (b', term) = tc_match_case_list cont env (PatVar px) tau_v mcl tau_r in
 				Valid (env, (VarStmtC(px, e', tau_v)) :: b', term)
 		)
+	| AssertStmt(e, p) ->
+		let* (e', tau_e) = tc_exp env e in
+		let* _ = tc_simp_subtype AssertTCInfo tau_e boolTy p in
+		let gc = read_guard_exp env e' in
+		let env' = { env with guardMap = conj_guard_map gc env.guardMap } in
+		Valid (env', [], false)
 	| GCCollectStmt _ -> Valid (env, [GCCollectStmtC], false)
 and tc_body (cont: fun_cont) (env: type_env) (b: r_stmt list) (tau_r: g_type): (type_env * gen_stmt list * bool) tc_res = match b with
 	[] -> Valid (env, [], false)

@@ -1,7 +1,8 @@
 
 fn update(GameObj obj)
-	-- tick timer
+	-- tick timers
 	if obj._time > 0 then obj._time = obj._time - 1 end
+	obj.sp.update()
 	-- update state
 	var state = obj.state
 	match state

@@ -7,7 +7,7 @@ struct CaptureCard{
 	Int focusHeight,
 	Int fullWidth,
 	Int fullHeight,
-	RenderData rd
+	RenderList rl
 }
 
 fn newCaptureCard(Int sw, Int sh, Int _zoom) CaptureCard
@@ -18,8 +18,8 @@ fn newCaptureCard(Int sw, Int sh, Int _zoom) CaptureCard
 	var fh = nextPow2(focusHeight)
 	var arr = newTexArray(1, fw, fh)
 	-- render data
-	var rd = newRenderData()
-	rd.addBox(0xFFFFFFFF, 0, focusHeight * _zoom, fw * _zoom, -fh * _zoom)
+	var rl = newRenderList(GS.sf.defQuad)
+	rl.addBox(0xFFFFFFFF, 0, focusHeight * _zoom, fw * _zoom, -fh * _zoom)
 	-- final capture card
 	return new CaptureCard{
 		arr = arr,
@@ -29,8 +29,22 @@ fn newCaptureCard(Int sw, Int sh, Int _zoom) CaptureCard
 		focusHeight = focusHeight,
 		fullWidth = fw,
 		fullHeight = fh,
-		rd = rd
+		rl = rl
 	}
+end
+
+fn setZoom(CaptureCard cc, Int newZoom)
+	var fw = nextPow2(cc.screenWidth / newZoom)
+	var focusHeight = ((cc.screenHeight - 1) / newZoom) + 1
+	var fh = nextPow2(focusHeight)
+	resizeTexArray(cc.arr, 1, fw, fh)
+	-- render data
+	(*cc.rd.clear()
+	cc.rd.addBox(0xFFFFFFFF, 0, focusHeight * newZoom, fw * newZoom, -fh * newZoom)
+	-- capture card params
+	cc.focusHeight = focusHeight
+	cc.fullWidth = fw
+	cc.fullHeight = fh*)
 end
 
 fn copy(CaptureCard cc)

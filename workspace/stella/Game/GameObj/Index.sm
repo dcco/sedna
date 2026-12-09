@@ -13,9 +13,9 @@ enum ObjDef attrs{ (Int, Int) size, ObjType oType, SpriteDef sDef } =
 
 fn _iState() 1d[(ObjDef, ObjState)]
 	return new 1d[
-		(MayObj, SimpState[PCAct[0]]),
-		(BigBoxObj, SimpState[BounceAct[]]),
-		(BoxObj, SimpState[BounceAct[]]),
+		(MayObj, SimpState[PCAct[]]),
+		(BigBoxObj, SimpState[TestBounceAct[+0x200]]),
+		(BoxObj, SimpState[TestBounceAct[+0x300]]),
 		(CritObj, LoopState[new 1d[
 			(SetTimeEV[RandomExp[70, 140]] +
 				JumpEV[RandomCond[1, 2], IExp[+0x280], RandomExp[-0x300, -0x280]], IdleAct[], TimeoutCond[])

@@ -19,11 +19,15 @@ let genGCWrap (v: llvalue): llvalue =
 		[| const_null _ptrType; const_null _ptrType; const_gc_perm; const_int i8Type 0; const_null _ptrType |]
 	in const_struct context [| gcVal; v |]
 
+	(*
+		TODO: calculate a filler to ensure that it ends up "gc_obj_size"
+	*)
+
 let genGCWrapRef (cont: llvm_cont) (vx: string) (v: llvalue) (t: lltype): llvalue =
 		(* - wrap in gc object header *)
 	let structRef = define_global vx (genGCWrap v) cont.llmod in
-	set_global_constant true structRef;
-	let objType = structType [gcObjType; t] in
+	(*set_global_constant true structRef;*)
+	let objType = structType [gcObjType cont; t] in
 		(* - read from gc header *)
 	const_gep objType structRef [|const_int iType 0; const_int iType 1|]
 
@@ -579,8 +583,10 @@ let rec genConstExp (cont: llvm_cont) (env: dusk_env) (e: gen_exp): dusk_val = (
 			const_int iType size;
 			rVal] @ (List.map (const_int iType) dims)
 		)) in
-		let xVal = define_global "_arrC" sVal cont.llmod in
-		(xVal, gcArrValType tau_store)
+		(*let xVal = define_global "_arrC" sVal cont.llmod in
+		(xVal, gcArrValType tau_store)*)
+		let tau_arr = gcArrValType tau_store in
+		let sRef = genGCWrapRef cont "_arrC" sVal (genType tau_arr) in (sRef, tau_arr)
 	| ConstStructExpC(el, tau, gcFlag) ->
 			(* determine type *)
 		let tau_store = toStoreType "(Constant Struct)" env tau in

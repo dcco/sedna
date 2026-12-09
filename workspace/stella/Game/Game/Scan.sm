@@ -1,0 +1,42 @@
+
+	(* special tile checks *)
+
+fn scanSolid(Game game, GameObj obj, Bool dir, Int py, (Int, Int) offset) Bool
+	var sx = 0
+	if dir then sx = toTile(obj.body.hitBox.right()) + offset.1
+	else sx = toTile(obj.body.hitBox.x - 1) - offset.1 end
+	var sy = toTile(obj.body.hitBox.y + fromPixel(py)) + offset.2
+	return game.room.wallLike(dir, sx, sy)
+end
+
+fn scanLedgeGrab(Game game, GameObj obj, Bool dir, Int lenientX, (Int, Int) boundY) (BaseTile?, Int, Int)
+	var px = toPixel(obj.body.hitBox.y) + boundY.1
+	var py = toPixel(obj.body.hitBox.y) + boundY.2
+	var ty = toTile(obj.body.hitBox.y + fromPixel(boundY.1))
+	var tb = toTile(obj.body.hitBox.y + fromPixel(boundY.2))
+	var sx = 0
+	if dir then sx = toTile(obj.body.hitBox.right() + fromPixel(lenientX))
+	else sx = toTile(obj.body.hitBox.x - 1 - fromPixel(lenientX)) end
+	from sy = ty while sy <= tb do
+		if game.room.canLedgeGrab(dir, sx, sy) then
+			-- check that range overlaps top lip
+			var tile = game.room.lookupFore(sx, sy)
+			if tile isnt null then
+				var ply = tile.topHeight(sx, sy, !dir)
+				if (px, py + 1).contains(ply) then
+					return (game.room.lookupFore(sx, sy), sx, sy)
+				end
+			end
+		end
+	end
+	return (null, 0, 0)
+end
+
+(*
+fn scanEmptyGrab(Game game, GameObj obj, Bool dir, Int py, (Int, Int) offset) Bool
+	var sx = 0
+	if dir then sx = toTile(obj.body.hitBox.right()) + offset.1
+	else sx = toTile(obj.body.hitBox.x - 1) - offset.1 end
+	var sy = toTile(obj.body.hitBox.y + fromPixel(py)) + offset.2
+	return game.room.emptyGrab(dir, sx, sy)
+end*)

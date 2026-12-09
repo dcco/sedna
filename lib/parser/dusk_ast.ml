@@ -34,6 +34,7 @@ type x_op =
 
 type ('m, 'ann) exp =
 	ConstExp of const * 'ann
+	| NullConstExp of 'm raw_type option * 'ann
 	| TConstExp of 'm raw_type * 'ann
 		(* selectors *)
 	| VarExp of 'm * 'ann
@@ -71,6 +72,7 @@ type ('m, 'ann) stmt =
 	| WhileStmt of ('m, 'ann) exp * ('m, 'ann) stmt list * 'ann
 	| ForStmt of string * ('m, 'ann) exp option * range_type * ('m, 'ann) exp * ('m, 'ann) stmt list * 'ann
 	| MatchStmt of ('m, 'ann) exp * ('m, 'ann) m_case list * 'ann
+	| AssertStmt of ('m, 'ann) exp * 'ann
 	| GCCollectStmt of 'ann
 and ('m, 'ann) m_case =
 	MCase of pat * ('m, 'ann) stmt list * 'ann
@@ -90,6 +92,7 @@ type mm_case = (qual_name, l_pos) m_case
 
 let ann_exp e = match e with
 	ConstExp(_, a) -> a
+	| NullConstExp(_, a) -> a
 	| TConstExp(_, a) -> a
 	| OpExp(_, a) -> a
 	| VarExp(_, a) -> a
@@ -112,6 +115,7 @@ let ann_stmt s = match s with
 	| WhileStmt(_, _, a) -> a
 	| ForStmt(_, _, _, _, _, a) -> a
 	| MatchStmt(_, _, a) -> a
+	| AssertStmt(_, a) -> a
 	| GCCollectStmt a -> a
 
 	(*

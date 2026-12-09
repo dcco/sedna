@@ -17,7 +17,7 @@ fn nopClick(BOT cont, ElemState state, Int x, Int y)
 end
 
 fn backDraw(BOT cont, ElemState state)
-	drawBox(_COL_STEEL, 0, 0, state.width, state.height)
+	drawBox(_R_EDIT, _COL_STEEL, 0, 0, state.width, state.height)
 end
 
 fn newBackElem(TYPE[T], Int w, Int h) Elem[T]
@@ -36,14 +36,14 @@ fn drawButton(BOT cont, ElemState state)
 	var w = state.width
 	var h = state.height
 	-- draw main box
-	drawBox(_COL_BLACK, 0, 0, w, h)
+	drawBox(_R_EDIT, _COL_BLACK, 0, 0, w, h)
 	var backColor = _COL_STEEL
 	if state.heldFlag then backColor = _COL_STEEL_DOWN end
-	drawBox(backColor, 1, 1, w - 2, h - 2)
+	drawBox(_R_EDIT, backColor, 1, 1, w - 2, h - 2)
 	-- draw text
 	var text = fromAnonPtr(~String, state.params[0])
 	var tw = |text| * 4
-	drawText(text, _COL_BLACK, (w - tw) / 2, (h - 4) / 2)
+	drawText(_R_EDIT, text, _COL_BLACK, (w - tw) / 2, (h - 4) / 2)
 end
 
 fn newButton(String text, Int w, Int h, Fn(T, ElemState, Int, Int) click) Elem[T]

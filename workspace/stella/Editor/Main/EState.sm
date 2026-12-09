@@ -1,6 +1,11 @@
 
 enum ToolMode = StartTM | PencilTM | FillTM
-enum PalMode = ForePM | BackPM | ObjPM
+
+enum PalMode attrs { LayerType lt } =
+	ForePM{ ForeLayer }
+	| BackPM{ BackLayer }
+	| ObjPM{ ForeLayer }
+	| ParaPM{ ParaLayer }
 
 union ModeRef = ToolModeRef{
 	ToolMode mode
@@ -18,10 +23,14 @@ end
 
 struct EState{
 	Room roomRef,
+	-- painting cursor
+	Bool targetFlag,
+	(Int, Int) target,
 	-- painting status
 	ToolMode toolMode,
 	PalMode palMode,
 	TType selTT,
+	TType selBT,
 	EObjType selObj, 
 	-- draft map
 	(Int, Int) draftPos,
@@ -33,9 +42,12 @@ struct EState{
 fn newEState(Room room) EState
 	return new EState{
 		roomRef = room,
+		targetFlag = false,
+		target = (0, 0),
 		toolMode = PencilTM,
 		palMode = ForePM,
 		selTT = GrassTT,
+		selBT = DirtBT,
 		selObj = BoxEO,
 		draftPos = (0, 0),
 		actText = "",

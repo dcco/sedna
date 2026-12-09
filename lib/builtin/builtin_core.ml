@@ -206,6 +206,8 @@ let builtinList =
 		(* float casting ops *)
 	("toInt", UnaryASMSym "ftoi", [floatTy], intTy);
 	("toInt", UnaryASMSym "f64toi", [f64Ty], intTy);
+	("toU32", UnaryASMSym "ftoi", [floatTy], u32Ty);
+	("toU32", UnaryASMSym "f64toi", [f64Ty], u32Ty);
 
 		(* boolean ops *)
 	("not", UnaryASMSym "bnot", [boolTy], boolTy);
@@ -220,6 +222,7 @@ let builtinList =
 		(* string ops *)
 	("lookup", ExternalSym, [stringTy; intTy], u8Ty);
 	("add", ExternalSym, [stringTy; stringTy], stringTy);
+	("toString", ExternalSym, [boolTy], stringTy);
 	("toString", ExternalSym, [intTy], stringTy);
 	("toString", ExternalSym, [u32Ty], stringTy);
 	("toString", ExternalSym, [floatTy], stringTy);
@@ -230,6 +233,7 @@ let builtinList =
 		(* math ops *)
 	("floor", ExternalSym, [floatTy], intTy);
 	("ceil", ExternalSym, [floatTy], intTy);
+	("round", ExternalSym, [floatTy], intTy);
 
 	("expo", ExternalSym, [floatTy; floatTy], floatTy);
 	("sqrt", ExternalSym, [floatTy], floatTy);
@@ -255,9 +259,9 @@ let builtinList =
 	("clear", ExternalSym, [ArrayTy(1, varTy "A")], unitTy);
 
 		(* byte buffer functions *)
-	("addFloat", ExternalSym, [ArrayTy(1, varTy "A"); floatTy], unitTy);
-	("addU32", ExternalSym, [ArrayTy(1, varTy "A"); u32Ty], unitTy);
-	("addInt", ExternalSym, [ArrayTy(1, varTy "A"); intTy], unitTy);
+	("addFloat", ExternalSym, [ArrayTy(1, u8Ty); floatTy], unitTy);
+	("addU32", ExternalSym, [ArrayTy(1, u8Ty); u32Ty], unitTy);
+	("addInt", ExternalSym, [ArrayTy(1, u8Ty); intTy], unitTy);
 
 		(* FFI functions *)
 	("cString", ExternalSym, [stringTy], cStringTy);

@@ -14,6 +14,16 @@
 	may dash speed: 0x800 (increases 1.1 per frame for 8 frames)
 	may "hold a" gravity: 0x68 (when yspd < -0x420)
 
+	const _GRAV_CONST = +0xF0
+	const _TERMINAL_SPD = +0x1000
+
+	const _MAY_XSPD = +0x380
+	const _MAY_XACC = +0x100
+	const _MAY_JUMP_SPD = +0x800
+	const _MAY_JUMP_XFACTOR = 0.5
+	const _MAY_HOLD_GRAV = +0x68
+	const _MAY_HOLD_THRESH = +0x420
+
 	may bullet speed: 0x800
 	soda can initial xspd: 0x280 + ~0x180
 	soda can initial yspd: 0x60 + ~0x280 - 0x600
@@ -21,11 +31,13 @@
 	object throw x,y speed: 0x900, -0x600
 *)
 
+
 const _GRAV_CONST = +0x3C
 const _TERMINAL_SPD = +0x800
+const _ATTACH_INC = +0x200
 
 const _MAY_XSPD = +0x1C0
-const _MAY_XACC = +0x40
+const _MAY_XACC = +0x30
 const _MAY_JUMP_SPD = +0x400
 const _MAY_JUMP_XFACTOR = 0.5
 const _MAY_HOLD_GRAV = +0x1A

@@ -16,12 +16,12 @@ end
 
 fn clear(OrderList[T] l)
 	for i < |l.data| do
-		l.data[i].clear()
+		l.data[i].flush()
 	end
 end
 
 fn flatten(OrderList[T] l, 1d[T] dst) 1d[T]
-	dst.clear()
+	dst.flush()
 	for i < |l.data| do
 		for j < |l.data[i]| do
 			dst += l.data[i][j]
@@ -31,7 +31,7 @@ fn flatten(OrderList[T] l, 1d[T] dst) 1d[T]
 end
 
 fn flattenRev(OrderList[T] l, 1d[T] dst) 1d[T]
-	dst.clear()
+	dst.flush()
 	var i = |l.data| - 1
 	while i > -1 do
 		var j = |l.data[i]| - 1

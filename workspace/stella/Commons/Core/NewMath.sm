@@ -24,3 +24,7 @@ fn nextPow2(Int n) Int
 	end
 	return sz
 end
+
+fn lerp(Float a, Float b, Float r) Float
+	return a + (r * (b - a))
+end

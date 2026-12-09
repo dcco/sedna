@@ -7,11 +7,11 @@ const _CALC_DARK = 0x1B2921FF
 const _CALC_LIGHT = 0x76B592FF
 
 fn drawActDisplay(EState cont, ElemState state)
-	drawBox(_CALC_DARK, 0, 0, state.width, state.height)
+	drawBox(_R_EDIT, _CALC_DARK, 0, 0, state.width, state.height)
 	if cont.actTime > 0 then
-		drawText(cont.actText, _CALC_LIGHT, 2, 2)
+		drawText(_R_EDIT, cont.actText, _CALC_LIGHT, 2, 2)
 	else
-		drawText("-", _CALC_LIGHT, 2, 2)
+		drawText(_R_EDIT, "-", _CALC_LIGHT, 2, 2)
 	end
 end
 
@@ -52,7 +52,7 @@ fn drawImageButton(EState cont, ElemState state)
 	var sprite = GS.iMap.spriteStore[sRef.sDef.i]
 	if sprite is null then return end
 	var frame = sRef.frame
-	drawSprite(0, 0, sprite, frame + subFrame, false)
+	drawSprite(_R_EDIT, 0, 0, sprite, frame + subFrame, false)
 end
 
 fn newImageButton(SpriteDef sDef, Int frame, ModeRef ref, Int w, Int h) Elem[EState]
@@ -85,7 +85,7 @@ fn drawDraftPane(EState cont, ElemState state)
 	for i < tw, j < th do
 		var xx = sx + i
 		var yy = sy + j
-		var (sector, _, _) = room.data.lookupSector(xx, yy)
+		var (sector, _, _) = room.main.lookupSector(xx, yy)
 		-- draft frame
 		var frame = 0
 		if sector isnt null then
@@ -95,7 +95,7 @@ fn drawDraftPane(EState cont, ElemState state)
 			else frame = 2 end
 		end
 		if xx = cx && yy = cy then frame = frame + 5 end
-		drawSprite(tilePixel(i), tilePixel(j), sprite, frame, false)
+		drawSprite(_R_EDIT, tilePixel(i), tilePixel(j), sprite, frame, false)
 	end
 end
 
@@ -128,7 +128,8 @@ fn toolbar(Int canvasWidth) Layout[EState]
 	var palModePane = horizElems(new 1d[
 		newImageButton(Toolset, 10, pmRef(ForePM), _TPX, _TPX),
 		newImageButton(Toolset, 12, pmRef(BackPM), _TPX, _TPX),
-		newImageButton(Toolset, 14, pmRef(ObjPM), _TPX, _TPX)
+		newImageButton(Toolset, 14, pmRef(ObjPM), _TPX, _TPX),
+		newImageButton(Toolset, 16, pmRef(ParaPM), _TPX, _TPX)
 	], 2)
 	var tilesetPane = vertGroup(new 1d[
 		palModePane,

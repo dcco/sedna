@@ -1,12 +1,10 @@
-# Dusk Programming Language
+# Sedna Programming Language
 
 A minimal programming language for game development.
 
-Dusk is designed with a small, but powerful set of core language constructs. It features a a precise, stop-the-world, mark-and-sweep garbage collector for memory management.
+Sedna is designed with a small, but powerful set of core language constructs. It features a a precise, stop-the-world, mark-and-sweep garbage collector for memory management. It also includes an FFI to interact with C libraries.
 
-It also includes builtin functions for all the necessities of game programming, including a 2d/3d runtime built on top of OpenGL known as "Sulfur".
-
-This write-up documents the (intended) syntax, and semantics of Dusk, which is still in the early stages of development.
+This write-up documents the (intended) syntax, and semantics of Sedna, which is still in the early stages of development.
 
 ## Table of Contents
 
@@ -17,14 +15,15 @@ This write-up documents the (intended) syntax, and semantics of Dusk, which is s
 
 ## 1. Compiler Usage
 
-`TODO:` Keep up-to-date with actual Dusk compilation options.
+`TODO:` Keep up-to-date with actual Sedna compilation options.
 
 ```
-dusk <directory>
+sedna <directory>
 -o Name of the output executable.
--w Sets compilation to compile with mingw and target Windows.
+-w Sets compilation to compile with mingw and target Windows. (OBSOLETE: Should be folded into target flag.)
 -t Specifies a target architecture for the executable.
 -r The directory in which the compiler's runtime is stored.
+-l The directory to look for locally declared libraries
 -help Display a list of compilation options.
 ```
 
@@ -34,22 +33,24 @@ dusk <directory>
 
 #### Numerics and Booleans
 
-Dusk has one signed integer type `Int`, one 32-bit floating-point type `Float`, and three unsigned integer types `U8`, `U32`, and `U64`.
+Sedna's main integer type is the signed 32-bit integer `Int`. It also allows for unsigned integer types `U8`, `U16`, `U32`, and `U64`, as well as signed integer types `I8`, `I16`, and `I64`. Sedna also has the 32-bit floating-point type `Float` and the 64-bit floating-point type `F64`.
 
-Integer literals may be written in decimal or hexadecimal notation. Appending an `l` or `L` to an integer literal will make it an (unsigned) 64-bit integer (`U64`). Similarly `b` or `B` is used to write `U8` literals, and `u` or `U` is used for `U32` literals.
+Integer literals may be written in decimal or hexadecimal notation. The signedness and size of an integer can always be fully known in an integer literal. An integer written in decimal notation is signed and 32-bit by default. Appending `b` or `B` to an integer literal will make it an 8-bit integer. Similarly `l` or `L` are used to write 64-bit literals, and `s` or `S` to write 16-bit literals. Prepending `_` is used to designate a decimal as unsigned. 
 ```
 2, 1023, -64        -- decimal
-0x3A, 0xbb          -- hexadecimal
-999l, 10000000000L  -- 64-bit integer
 1b, 251B            -- 8-bit integer
-4000u, 65535U       -- 32-bit integer
+999l, 10000000000L  -- 64-bit integer
+65500s              -- 16-bit integer
+_500, _0l           -- unsigned integer
 ```
 
-Hex literals for `U64`, `U8`, and `U32` integers can be written using `0l`, `0b`, and `0u` respectively.
+Hexadecimals follow similar rules, however they are unsigned by default. Prepending `+` may be used to designate a hexadecimal literal as positive and signed. A hexadecimal beginning with `-` is (obviously) assumed to be signed. Since there is ambiguity in whether `b` indicates the final digit of a hex literal or an 8-bit size indicator, all hexadecimal size indicators must be preceded by an underscore.
+
 ```
-0lF0F8000000098C    -- 64-bit hex
-0bA0                -- 8-bit hex
-0uFFA0C0            -- 32-bit hex
+0x3A, 0xbb          -- hexadecimal
++0x0, -0xFF00       -- signed hexadecimal value
+0x100000_l          -- 64-bit hexadecimal
++0x6_B, 0x1b_b      -- 8-bit hexadecimal
 ```
 
 Float literals are written by including a decimal point anywhere in a number. Scientific notation is also available.
@@ -58,7 +59,7 @@ Float literals are written by including a decimal point anywhere in a number. Sc
 1.3e4, 766.E10  -- scientific notation
 ```
 
-Dusk also has booleans of type `Bool`, with two literals:
+Sedna also has booleans of type `Bool`, with two literals:
 ```
 true
 false
@@ -68,7 +69,7 @@ false
 
 #### Characters and Strings
 
-In Dusk unsigned 8-bit integers also double as ASCII characters that may be written using character literals with single quotes Ex: `'b'`. The following escape sequences may be used:
+In Sedna unsigned 8-bit integers also double as ASCII characters that may be written using character literals with single quotes Ex: `'b'`. The following escape sequences may be used:
 
 | Escape Sequence | ASCII | Description |
 |:-----|:-------|:----------------------|
@@ -85,9 +86,7 @@ In Dusk unsigned 8-bit integers also double as ASCII characters that may be writ
 | `\\` | `0x5C` | Backslash |
 | `\xNN` | `0xNN` | - |
 
-Operations available on integers are generally available for characters as well, where they are treated as unsigned 8-bit integers.
-
-Dusk also has a `String` type - a heap-allocated sequence of characters. They are written using double quotes Ex: `"Hello world!"`.
+Sedna also has a `String` type - a heap-allocated sequence of characters. They are written using double quotes Ex: `"Hello world!"`.
 ```
 "Hello world!"
 "\"The quick brown fox\n jumps over the lazy dog.\""
@@ -95,7 +94,7 @@ Dusk also has a `String` type - a heap-allocated sequence of characters. They ar
 
 #### Object IDs
 
-All heap-allocated objects in Dusk have a unique "object id" of type `OID` identifying them which may be used for shallow equality of objects. (It is essentially the object's pointer value, but pointer arithmetic cannot be performed on it).
+All heap-allocated objects in Sedna have a unique "object id" of type `OID` identifying them which may be used for shallow equality of objects. (It is essentially the object's pointer value, but pointer arithmetic cannot be performed on it).
 
 There are no literals to manually initialize an oid. An object's oid may be obtained using field syntax.
 
@@ -104,11 +103,9 @@ Ex:
 obj.oid
 ```
 
-`TODO:` Implement OIDs.
-
 ### 2.2 Operators
 
-From highest to lowest precedence, the following unary and binary operators are available in Dusk:
+From highest to lowest precedence, the following unary and binary operators are available in Sedna:
 ```
 -- unary operators
 |_|         
@@ -172,7 +169,7 @@ Note that the `=`/`equals` function is NOT defined for all types. In fact for mo
 
 #### Math
 
-Dusk includes the following builtin math functions:
+Sedna includes the following builtin math functions:
 
 | Function Name | Builtin Overloads | Description |
 |:--------------|:------------------|:------------|
@@ -217,7 +214,7 @@ var s = "September."
 print(toString(s[3]))    -- prints 't'
 ```
 
-Lastly, Dusk implements two builtin string functions:
+Lastly, Sedna implements two builtin string functions:
 | Function Name | Builtin Overloads | Description |
 |:--------------|:------------------|:------------|
 | `toString` | `Int`, `U8`, U32`, `U64`, `Float` | Convert to String |
@@ -225,7 +222,7 @@ Lastly, Dusk implements two builtin string functions:
 
 ### 2.4 Enums
 
-In addition to the primitive types, Dusk allows for the definition of custom "enum" values.
+In addition to the primitive types, Sedna allows for the definition of custom "enum" values.
 
 Enumeration types are explicitly defined using the `enum` keyword:
 
@@ -282,7 +279,7 @@ Attempting to go backwards in the enumeration will result in an error.
 
 #### Enum Attributes
 
-It's often useful to map enums to different values for each case. Dusk allows this through the use of  "attribute" syntax.
+It's often useful to map enums to different values for each case. Sedna allows this through the use of  "attribute" syntax.
 
 ```
 enum WeekDay attrs { String s } =
@@ -308,7 +305,7 @@ print(d.s)
 
 ### 2.5 Tuples
 
-Dusk's most basic aggregate type is the tuple type. Tuples are immutable, fixed-size lists of values (of possibly differing types). They may, for example, be used as the return type for a function returning multiple values. They are not heap-allocated, and thus care should be taken with using them to represent large objects.
+Sedna's most basic aggregate type is the tuple type. Tuples are immutable, fixed-size lists of values (of possibly differing types). They may, for example, be used as the return type for a function returning multiple values. They are not heap-allocated, and thus care should be taken with using them to represent large objects.
 
 Examples of tuple literals and their types include:
 ```
@@ -339,9 +336,9 @@ Note that tuple patterns cannot be nested (nested tuples are considered to be un
 
 ### 2.6 Arrays and Tensors
 
-Dusk also has mutable, variable-size lists in the form of arrays. Arrays are heap-allocated, and function like "vectors" in other languages (they may be resized in-place).
+Sedna also has mutable, variable-size lists in the form of arrays. Arrays are heap-allocated, and function like "vectors" in other languages (they may be resized in-place).
 
-Dusk also supports multi-dimensional arrays, known as "tensors". The type of an array is written with the dimensionality of the array, followed by the type of value contained by the array.
+Sedna also supports multi-dimensional arrays, known as "tensors". The type of an array is written with the dimensionality of the array, followed by the type of value contained by the array.
 
 Ex:
 ```
@@ -443,7 +440,7 @@ box.y = box.y + gravity    -- struct update
 
 ### 2.8 Unions
 
-Tuples, arrays, and structs all define datatypes with a fixed structure. Dusk also allows for datatypes with a varying structure, using an enum to identify structural variants. We call such a data structure a "union".
+Tuples, arrays, and structs all define datatypes with a fixed structure. Sedna also allows for datatypes with a varying structure, using an enum to identify structural variants. We call such a data structure a "union".
 
 Unions are defined using the `union` keyword as either a union of tuples or union of structs. These tuple/struct cases are combined with an enum used to distinguish each case, known as the union "tag".
 
@@ -458,9 +455,9 @@ union WordTree =
 
 Note that unions of tuples, like regular tuples, are not heap-allocated. As a result, they cannot be recursive. Recursive unions must be unions of structs.
 
-`TODO:` Implement struct unions.
-
 #### Type Narrowing
+
+TODO: Rewrite this section to include matching + how type narrowing has changed.
 
 The `is` and `isnt` keyword may be used on a union value to check the tag.
 
@@ -564,7 +561,7 @@ Note that his may only be done for heap-allocated is important. Primitive dataty
 
 `TODO:` Include error-handling for attempting to null non-heap datatypes.
 
-Null literals use the keyword `null`, with an optional type annotation. The type annotation may be useful because Dusk does not have type inferencing, and expressions are expected to have a definite type in variable declarations and array initializers.
+Null literals use the keyword `null`, with an optional type annotation. The type annotation may be useful because Sedna does not have type inferencing, and expressions are expected to have a definite type in variable declarations and array initializers.
 
 Ex:
 ```
@@ -640,7 +637,7 @@ a.g()
 g(a)
 ```
 
-Dusk does not have classes/objects, but this syntax is available to imitate object-like syntax when appropriate.
+Sedna does not have classes/objects, but this syntax is available to imitate object-like syntax when appropriate.
 
 ### 3.4 Return Statements
 
@@ -677,7 +674,7 @@ c = b * a a = a + 2
 
 ### 3.6 Conditionals
 
-Dusk also has branching `if`-`else` conditionals, with the `elsif` available to include additional branches. Conditionals need not have a final `else` branch.
+Sedna also has branching `if`-`else` conditionals, with the `elsif` available to include additional branches. Conditionals need not have a final `else` branch.
 
 Ex:
 ```
@@ -696,7 +693,7 @@ end
 
 ### 3.7 Loops
 
-Dusk has two main kinds of loops. First it has simple `while` loops, which repeat a block of code until a certain condition is met.
+Sedna has two main kinds of loops. First it has simple `while` loops, which repeat a block of code until a certain condition is met.
 
 Ex:
 ```
@@ -716,7 +713,7 @@ loop
 end
 ```
 
-The second main type of loop that Dusk has are `for` loops.
+The second main type of loop that Sedna has are `for` loops.
 
 For loops themselves come in two flavors. First, we have for loops that iterate through a sequence of numbers from `0` to `n`, either inclusive or exclusive.
 
@@ -756,7 +753,7 @@ Note that the first range given (in this case `i < width`) will be unrolled to b
 
 ### 3.8 Garbage Collection
 
-Dusk is a garbage-collected language which requires manual activation of the garbage collector. The keyword for doing this is:
+Sedna is a garbage-collected language which requires manual activation of the garbage collector. The keyword for doing this is:
 
 ```
 gcCollect
@@ -846,7 +843,7 @@ The main implication is that types without explicit names (tuples, arrays, nulla
 
 ### 4.5 Global Variables
 
-Dusk supports the use of global variables, 
+Sedna supports the use of global variables
 
 ## 5. Module System
 

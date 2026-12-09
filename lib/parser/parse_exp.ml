@@ -271,16 +271,15 @@ let rec parseAtomExp: m_exp parser = fun tkList -> match tkList with
 	| (F64 f, p) :: tkRem -> Valid (ConstExp(F64Const f, p), tkRem)
 	| (FALSE, p) :: tkRem -> Valid (ConstExp(BConst false, p), tkRem)
 	| (TRUE, p) :: tkRem -> Valid (ConstExp(BConst true, p), tkRem)
-	| (NULL, p) :: tkRem -> Valid (ConstExp(NullConst, p), tkRem)
-	(*(match tkRem with
+	| (NULL, p) :: tkRem -> (match tkRem with
 		(LBRACE, _) :: _ ->
 			let* (t, tkRem2) = parseBraceWrap (fun tkList ->
 				let* (_, tkRem) = parseTk TILDE "Null Type Annotation" tkList in
 				parseType tkRem
 			) "Null Type Annotation" tkRem in
-			Valid (NullConstExp(t, p), tkRem2)
-		| _ -> Valid (ConstExp(NullConst, p), tkRem)
-	)*)
+			Valid (NullConstExp(Some t, p), tkRem2)
+		| _ -> Valid (NullConstExp(None, p), tkRem)
+	)
 	| (STRLIT s, p) :: tkRem -> Valid (ConstExp(SConst s, p), tkRem)
 	| (CHARLIT c, p) :: tkRem -> Valid (ConstExp(IConst(Int64.of_int c, true, S8), p), tkRem)
 	| (TILDE, p) :: tkRem ->
@@ -313,10 +312,8 @@ let rec parseAtomExp: m_exp parser = fun tkList -> match tkList with
 				let* (el, tkRem2) = parseParenWrap (parseSepList parseExp chkComma) "Enum/Union" tkRem in
 				Valid (TupleExp(Some x, el, p), tkRem2)
 			| (LBRACE, _) :: _ ->
-				let* (el, tkRem2) = parseBraceWrap
-					(parseOrEmpty (parseSepList parseExp chkComma) chkBrackR) "Union" tkRem in
-				let* (t_ann, tkRem3) = parseStructTypeAnn tkRem2 in
-				Valid (NewOrdStructExp(x, t_ann, el, p), tkRem3)
+				let* ((t_ann, el), tkRem2) = parseBraceWrap parseSpecStructInit "Union" tkRem in
+				Valid (NewOrdStructExp(x, t_ann, el, p), tkRem2)
 			| _ -> Valid (TupleExp(Some x, [], p), tkRem)
 		)
 	)
@@ -374,6 +371,16 @@ and parseStructInit: (string * m_exp) parser = fun tkList ->
 	let* (x, tkRem) = parseDeclId "Struct Initializer" tkList in
 	let* (_, tkRem2) = parseTk EQ "Struct Initializer" tkRem in
 	let* (e, tkRem3) = parseExp tkRem2 in Valid ((x, e), tkRem3)
+
+and parseSpecStructInit: (m_type list option * m_exp list) parser = fun tkList -> match tkList with
+	(TILDE, _) :: tkRem ->
+		let* (t_ann, tkRem2) = parseSepList parseType chkComma tkRem in
+		let* (_, tkRem3) = parseTk BAR "Union Type Annotation" tkRem2 in
+		let* (el, tkRem4) = parseOrEmpty (parseSepList parseExp chkComma) chkBrackR tkRem3 in
+		Valid ((Some t_ann, el), tkRem4)
+	| _ ->
+		let* (el, tkRem) = parseOrEmpty (parseSepList parseExp chkComma) chkBrackR tkList in
+		Valid ((None, el), tkRem)
 
 and parseAppObj: appObj parser = fun tkList -> match tkList with
 	(LPAREN, p) :: _ -> 
@@ -541,6 +548,9 @@ let rec parseStmt: m_stmt parser = fun tkList -> match tkList with
 		let* (co, tkRem4) = parseOwise tkRem3 in
 		let* (_, tkRem5) = parseTk END "Match (End)" tkRem4 in
 		Valid (MatchStmt(e, cl @ co, p), tkRem5)
+	| (ASSERT, p) :: tkRem ->
+		let* (e, tkRem2) = parseExp tkRem in
+		Valid (AssertStmt(e, p), tkRem2)
 	| (RETURN, p) :: tkRem -> (match tkRem with
 		(END, _) :: _ | (ELSIF, _) :: _ | (ELSE, _) :: _
 		| (CASE, _) :: _ | (OWISE, _) :: _ ->

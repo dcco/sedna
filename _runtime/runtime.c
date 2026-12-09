@@ -3,10 +3,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <stddef.h>
 #include <math.h>
 #include <string.h>
-#include <malloc.h>
-#include <pthread.h>
+//#include <pthread.h>
 #include <time.h>
 #include <sys/stat.h>
 
@@ -28,7 +28,8 @@ extern void _none_main();
 
 int main(void) {
 	gc_init();
-	srand(time(NULL) ^ getpid());
+	//srand(time(NULL) ^ getpid());
+	srand(time_ns());
 	_none_main();
 	return 0;
 }

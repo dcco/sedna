@@ -1,6 +1,22 @@
 
+fn contains((Int, Int) range, Int v) Bool
+	return v >= range.1 && v < range.2
+end
+
+fn overlaps((Int, Int) range, (Int, Int) other) Bool
+	return range.1 < other.2 && other.1 < range.2
+end
+
 fn size((Int, Int) range) Int
 	return range.2 - range.1
+end
+
+fn intersect((Int, Int) range, (Int, Int) other) (Int, Int)
+	return (max(range.1, other.1), min(range.2, other.2))
+end
+
+fn add((Int, Int) range, Int delta) (Int, Int)
+	return (range.1 + delta, range.2 + delta)
 end
 
 fn sub((Int, Int) range, Int delta) (Int, Int)
@@ -12,9 +28,20 @@ fn extend((Int, Int) range, Int delta) (Int, Int)
 	return (range.2, range.2 + delta)
 end
 
+fn extendFull((Int, Int) range, Int delta) (Int, Int)
+	return (min(range.1, range.1 + delta), max(range.2, range.2 + delta))
+end
+
 fn diff((Int, Int) range, (Int, Int) other, Int dir) (Int, Int)
 	if dir < 0 && range.1 < other.2 then return (other.2, range.2)
 	elsif dir > 0 && range.2 > other.1 then return (range.1, other.1) end
+	return range
+end
+
+	-- same but cannot create a "negative" range
+fn safeDiff((Int, Int) range, (Int, Int) other, Int dir) (Int, Int)
+	if dir < 0 && range.1 < other.2 then return (min(range.2, other.2), range.2)
+	elsif dir > 0 && range.2 > other.1 then return (range.1, max(range.1, other.1)) end
 	return range
 end
 

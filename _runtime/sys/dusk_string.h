@@ -20,8 +20,6 @@ _Static_assert(
 	"GC header size is incompatible with string."
 );
 
-
-_Static_assert(sizeof(gc_obj_t) == 32, "GC header size mismatch");
 _Static_assert(offsetof(dusk_string_t, start) == 4, "String data offset mismatch");
 
 	/*
@@ -65,6 +63,18 @@ extern int8_t _String_builtin_eq(void* _s1, void* _s2) {
 		string conversion functions
 	*/
 
+extern void* _Bool_builtin_toString(int8_t b) {
+	dusk_string_t* s;
+	if (b) {
+		s = _newString(4);
+		snprintf(&s->start, 5, "TRUE");
+	} else {
+		s = _newString(5);
+		snprintf(&s->start, 6, "FALSE");
+	}
+	return (void*) s;
+}
+
 extern void* _Int_builtin_toString(int32_t i) {
 	int length = snprintf(NULL, 0, "%d", i);
 	dusk_string_t* s = _newString(length);
@@ -99,7 +109,7 @@ extern char* _String_builtin_cString(void* s) {
 }
 
 extern void* _ptr_builtin_toString(uint8_t* src) {
-	int32_t length = strlen(src);
+	int32_t length = strlen((char*) src);
 	dusk_string_t* dst = _newString(length);
 	memcpy(&dst->start, src, length + 1);
 	return (void*) dst;

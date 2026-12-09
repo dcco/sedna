@@ -3,7 +3,7 @@ module GUI
 	references Sys.Os
 	references GLFW.Main as GLFW
 	references Sulfur modules Input
-	references Project modules Globals, Rom
+	references Project modules Globals
 
 	type ElemState
 	type Elem
@@ -14,8 +14,8 @@ end
 module Main
 	references Sys.Os
 	references GLFW.Main as GLFW
-	references Sulfur modules Main, RenderData, Input
-	references Project modules Globals, Rom
+	references Sulfur modules Main, RenderData, Input, Material
+	references Project modules Globals
 
 	references Commons modules Core, Project
 	references Physics modules Room

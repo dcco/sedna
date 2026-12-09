@@ -1,0 +1,55 @@
+
+union FocusType =
+	NoFocus
+	| FacingFocus{ MoveObj obj, Int offset }
+
+struct Camera3d{
+	(*Int windowWidth,
+	Int windowHeight,
+	Int zoom,*)
+	CameraS cs,
+	Int x,
+	Int y,
+	FocusType focus
+}
+
+const _CAM_INC = +0x30
+const _SNAP_FACTOR = 20.0
+
+fn newCamera3d(CameraS cs) Camera3d
+	return new Camera3d{
+		(*windowWidth = w,
+		windowHeight = h,
+		zoom = zoom,*)
+		cs = cs,
+		x = 0,
+		y = 0,
+		focus = new NoFocus{}
+	}
+end
+
+fn update(Camera3d cam)
+	var tarX = cam.x
+	var tarY = cam.y
+	-- get focus location
+	var focus = cam.focus
+	match focus
+	case FacingFocus do
+		var obj = focus.obj
+		tarX = fromPixel(obj.hitBox.centerPX())
+		tarY = fromPixel(obj.hitBox.centerPY())
+		if obj.facing then tarX = tarX + focus.offset
+		else tarX = tarX - focus.offset end
+	end
+	-- snap to focus
+	var diffX = 0
+	if abs(tarX - cam.x) <= _CAM_INC then diffX = tarX - cam.x
+	elsif tarX < cam.x then diffX = min(-_CAM_INC, toInt(toFloat(tarX - cam.x) /. _SNAP_FACTOR))
+	else diffX = max(-_CAM_INC, toInt(toFloat(tarX - cam.x) /. _SNAP_FACTOR)) end
+	var diffY = 0
+	if abs(tarY - cam.y) <= _CAM_INC then diffY = tarY - cam.y
+	elsif tarY < cam.y then diffY = min(-_CAM_INC, toInt(toFloat(tarY - cam.y) /. _SNAP_FACTOR))
+	else diffY = max(_CAM_INC, toInt(toFloat(tarY - cam.y) /. _SNAP_FACTOR)) end
+	cam.x = cam.x + diffX
+	cam.y = cam.y + diffY
+end

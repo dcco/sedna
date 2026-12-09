@@ -31,15 +31,93 @@ const _SQUARE_TEX_COORDS = new 1d[
 	0.0001, 0.0001, 0.0001, 0.9999, 0.9999, 0.9999
 ]
 
-fn squareZVertices(Float l, Float t, Float w, Float h, Float z) 1d[Float]
+const _SQUARE_TEX_N_COORDS = new 1d[
+	0.9999, 0.0001, 0.0001, 0.9999, 0.0001, 0.0001,
+	0.9999, 0.0001, 0.9999, 0.9999, 0.0001, 0.9999
+]
+
+fn squareZVertices(Float z, Float l, Float t, Float w, Float h) 1d[Float]
 	var r = l + w
 	var b = t + h
 	return new 1d[
 		l, t, z,
 		r, b, z,
-		r, l, z,
+		r, t, z,
 		l, t, z,
 		l, b, z,
 		r, b, z
 	]
+end
+
+fn squareXVertices(Float x, Float z, Float t, Float w, Float h) 1d[Float]
+	var zr = z + w
+	var b = t + h
+	return new 1d[
+		x, t, z,
+		x, b, zr,
+		x, t, zr,
+		x, t, z,
+		x, b, z,
+		x, b, zr
+	]
+end
+
+fn squareXVerticesN(Float x, Float z, Float t, Float w, Float h) 1d[Float]
+	var zr = z + w
+	var b = t + h
+	return new 1d[
+		x, t, zr,
+		x, b, z,
+		x, t, z,
+		x, t, zr,
+		x, b, zr,
+		x, b, z
+	]
+end
+
+
+fn squareYVertices(Float y, Float l, Float z, Float w, Float h) 1d[Float]
+	var r = l + w
+	var zb = z + h
+	return new 1d[
+		l, y, z,
+		r, y, zb,
+		r, y, z,
+		l, y, z,
+		l, y, zb,
+		r, y, zb
+	]
+end
+
+fn squareYVerticesN(Float y, Float l, Float z, Float w, Float h) 1d[Float]
+	var r = l + w
+	var zb = z + h
+	return new 1d[
+		l, y, zb,
+		r, y, z,
+		r, y, zb,
+		l, y, zb,
+		l, y, z,
+		r, y, z
+	]
+end
+
+fn squareTexCoords(Float x, Float y, Float w, Float h) 1d[Float]
+	return new 1d[
+		x + 0.0001, y + 0.0001, x + w - 0.0001, y + h - 0.0001, x + w - 0.0001, y + 0.0001,
+		x + 0.0001, y + 0.0001, x + 0.0001, y + h - 0.0001, x + w - 0.0001, y + h - 0.0001
+	]
+end
+
+fn squareTexCoordsN(Float x, Float y, Float w, Float h) 1d[Float]
+	return new 1d[
+		x + w - 0.0001, y + 0.0001, x + 0.0001, y + h - 0.0001, x + 0.0001, y + 0.0001,
+		x + w - 0.0001, y + 0.0001, x + w - 0.0001, y + h - 0.0001, x + 0.0001, y + h - 0.0001
+	]
+end
+
+fn appendVS(1d[Float] vs, 1d[Float] ws)
+	for i < |ws| do
+		vs += ws[i]
+	end
 end

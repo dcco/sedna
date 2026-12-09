@@ -30,3 +30,31 @@ fn newTexImage(TexArray arr, Int ix, CPtr[U8] _data) TexImage
 		data = data
 	}
 end
+
+struct FloatImage{
+	U32 texId,
+	Int width,
+	Int height
+}
+
+fn newFloatImage(Int w, Int h, 1d[Float] _data) FloatImage
+	var texId = cBox(_0)
+	glGenTextures(1, texId)
+	glBindTexture(_GL_TEXTURE_2D, cRead(texId))
+	glTexImage2D(
+		_GL_TEXTURE_2D, 0,
+		toInt(_GL_RGBA16F), w, h, 0,
+		_GL_RGBA, _GL_FLOAT, toRawPtr(_data)
+	)
+
+	glTexParameteri(_GL_TEXTURE_2D, _GL_TEXTURE_WRAP_S, toInt(_GL_REPEAT))
+	glTexParameteri(_GL_TEXTURE_2D, _GL_TEXTURE_WRAP_T, toInt(_GL_REPEAT))
+	glTexParameteri(_GL_TEXTURE_2D, _GL_TEXTURE_MAG_FILTER, toInt(_GL_NEAREST))
+	glTexParameteri(_GL_TEXTURE_2D, _GL_TEXTURE_MIN_FILTER, toInt(_GL_NEAREST))
+
+	return new FloatImage{
+		texId = cRead(texId),
+		width = w,
+		height = h
+	}
+end

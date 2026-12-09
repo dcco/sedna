@@ -1,0 +1,173 @@
+
+	(* enet types *)
+
+(*
+
+-- would-be types
+type In6Addr = (U32, U32, U32, U32)
+type InAddr = U32
+
+struct ENetAddress{
+	(U32, U32, U32, U32) host,
+	U16 port,
+	U16 sin6_scope_id
+}
+
+struct ENetBuffer{
+	U64 dataLength,
+	CPtr[U8] data
+}
+
+enum ENetEventType =
+	ENET_EVENT_TYPE_NONE
+	| ENET_EVENT_TYPE_CONNECT
+	| ENET_EVENT_TYPE_DISCONNECT
+	| ENET_EVENT_TYPE_RECEIVE
+	| ENET_EVENT_TYPE_DISCONNECT_TIMEOUT
+
+struct ENetEvent{
+	Int type,
+	ENetPeer peer,
+	U8 channelID,
+	U32 data,
+	ENetPacket? packet
+}
+
+*)
+
+_linker references
+	"ws2_32"
+	"winmm"
+	"enet.c"
+end
+
+type ENetAddress
+type ENetEvent
+type ENetBuffer
+type ENetPeer
+type ENetPacket
+type ENetHost
+type ENetSocketSet
+
+-- custom bindings (initialization of data structures)
+
+fn zeroENetAddress(U16 port) ENetAddress as zero_enet_address
+fn newENetAddress(CPtr[U8] name, U16 port) ENetAddress as new_enet_address
+fn emptyENetEvent() ENetEvent as empty_enet_event
+fn getType(ENetEvent event) Int as enet_event_type
+fn peer(ENetEvent event) ENetPeer? as enet_event_peer
+fn packet(ENetEvent event) ENetPacket? as enet_event_packet
+
+-- initialization
+
+fn enetInitialize() Int as enet_initialize
+fn enetDeinitialize() as enet_deinitialize
+fn enetLinkedVersion() U32 as enet_linked_version
+fn enetTimeGet() U32 as enet_time_get
+
+-- socket functions
+-- ENetSocket is U64 for 64-bit Windows (SOCKET).
+-- use Int instead for POSIX targets.
+
+fn socketCreate(Int socketType) U64 as enet_socket_create
+fn socketBind(U64 socket, ENetAddress address) Int as enet_socket_bind
+fn socketGetAddress(U64 socket, ENetAddress address) Int as enet_socket_get_address
+fn socketListen(U64 socket, Int backlog) Int as enet_socket_listen
+fn socketAccept(U64 socket, ENetAddress address) U64 as enet_socket_accept
+fn socketConnect(U64 socket, ENetAddress address) Int as enet_socket_connect
+fn socketSend(U64 socket, ENetAddress address, ENetBuffer buffers, U64 bufferCount) Int as enet_socket_send
+fn socketReceive(U64 socket, ENetAddress address, ENetBuffer buffers, U64 bufferCount) Int as enet_socket_receive
+fn socketWait(U64 socket, CPtr[U32] condition, U64 timeout) Int as enet_socket_wait
+fn socketSetOption(U64 socket, Int option, Int value) Int as enet_socket_set_option
+fn socketGetOption(U64 socket, Int option, CPtr[Int] value) Int as enet_socket_get_option
+fn socketShutdown(U64 socket, Int how) Int as enet_socket_shutdown
+fn socketDestroy(U64 socket) as enet_socket_destroy
+fn socketsetSelect(U64 socket, ENetSocketSet? readSet, ENetSocketSet? writeSet, U32 timeout) Int as enet_socketset_select
+
+-- address functions
+-- use the old/new variant appropriate to your ENET_FEATURE_ADDRESS_MAPPING setting.
+
+fn addressSetHostIpOld(ENetAddress address, CPtr[U8] hostName) Int as enet_address_set_host_ip_old
+fn addressSetHostOld(ENetAddress address, CPtr[U8] hostName) Int as enet_address_set_host_old
+fn addressGetHostIpOld(ENetAddress address, CPtr[U8] hostName, U64 nameLength) Int as enet_address_get_host_ip_old
+fn addressGetHostOld(ENetAddress address, CPtr[U8] hostName, U64 nameLength) Int as enet_address_get_host_old
+
+fn addressSetHostIpNew(ENetAddress address, CPtr[U8] hostName) Int as enet_address_set_host_ip_new
+fn addressSetHostNew(ENetAddress address, CPtr[U8] hostName) Int as enet_address_set_host_new
+fn addressGetHostIpNew(ENetAddress address, CPtr[U8] hostName, U64 nameLength) Int as enet_address_get_host_ip_new
+fn addressGetHostNew(ENetAddress address, CPtr[U8] hostName, U64 nameLength) Int as enet_address_get_host_new
+
+
+-- host information
+
+fn hostGetPeersCount(ENetHost host) U32 as enet_host_get_peers_count
+fn hostGetPacketsSent(ENetHost host) U32 as enet_host_get_packets_sent
+fn hostGetPacketsReceived(ENetHost host) U32 as enet_host_get_packets_received
+fn hostGetBytesSent(ENetHost host) U32 as enet_host_get_bytes_sent
+fn hostGetBytesReceived(ENetHost host) U32 as enet_host_get_bytes_received
+fn hostGetReceivedData(ENetHost host, CPtr[CPtr[U8]] data) U32 as enet_host_get_received_data
+fn hostGetMtu(ENetHost host) U32 as enet_host_get_mtu
+
+
+-- peer information
+
+fn peerGetId(ENetPeer peer) U32 as enet_peer_get_id
+fn peerGetIp(ENetPeer peer, CPtr[U8] ip, U64 ipLength) U32 as enet_peer_get_ip
+fn peerGetPort(ENetPeer peer) U16 as enet_peer_get_port
+fn peerGetRtt(ENetPeer peer) U32 as enet_peer_get_rtt
+fn peerGetPacketsSent(ENetPeer peer) U64 as enet_peer_get_packets_sent
+fn peerGetPacketsLost(ENetPeer peer) U32 as enet_peer_get_packets_lost
+fn peerGetBytesSent(ENetPeer peer) U64 as enet_peer_get_bytes_sent
+fn peerGetBytesReceived(ENetPeer peer) U64 as enet_peer_get_bytes_received
+fn peerGetState(ENetPeer peer) Int as enet_peer_get_state
+
+fn peerGetData(ENetPeer peer) CPtr[U8]? as enet_peer_get_data
+fn peerSetData(ENetPeer peer, CPtr[U8] data) as enet_peer_set_data
+
+
+-- packet functions
+
+fn packetCreate(CPtr[U8] data, U64 dataLength, U32 flags) ENetPacket? as enet_packet_create
+fn packetCreateOffset(CPtr[U8] data, U64 dataLength, U64 offset, U32 flags) ENetPacket? as enet_packet_create_offset
+fn packetResize(ENetPacket packet, U64 dataLength) ENetPacket? as enet_packet_resize
+fn packetCopy(ENetPacket packet) ENetPacket? as enet_packet_copy
+fn packetDestroy(ENetPacket packet) as enet_packet_destroy
+fn packetGetData(ENetPacket packet) CPtr[U8]? as enet_packet_get_data
+fn packetGetLength(ENetPacket packet) U32 as enet_packet_get_length
+
+fn crc32(ENetBuffer buffers, U64 bufferCount) U32 as enet_crc32
+
+
+-- host management
+
+fn hostCreate(ENetAddress address, U64 peerCount, U64 channelLimit, U32 incomingBandwidth, U32 outgoingBandwidth) ENetHost? as enet_host_create
+fn hostCreateNull(U64 peerCount, U64 channelLimit, U32 incomingBandwidth, U32 outgoingBandwidth) ENetHost? as enet_host_create_null
+fn hostDestroy(ENetHost host) as enet_host_destroy
+fn hostConnect(ENetHost host, ENetAddress address, U64 channelCount, U32 data) ENetPeer? as enet_host_connect
+fn hostCheckEvents(ENetHost host, ENetEvent event) Int as enet_host_check_events
+fn hostService(ENetHost host, ENetEvent? event, U32 timeout) Int as enet_host_service
+fn hostSendRaw(ENetHost host, ENetAddress address, CPtr[U8] data, U64 dataLength) Int as enet_host_send_raw
+fn hostSendRawEx(ENetHost host, ENetAddress address, CPtr[U8] data, U64 skipBytes, U64 bytesToSend) Int as enet_host_send_raw_ex
+fn hostFlush(ENetHost host) as enet_host_flush
+fn hostBroadcast(ENetHost host, U8 channelID, ENetPacket packet) as enet_host_broadcast
+fn hostChannelLimit(ENetHost host, U64 channelLimit) as enet_host_channel_limit
+fn hostBandwidthLimit(ENetHost host, U32 incomingBandwidth, U32 outgoingBandwidth) as enet_host_bandwidth_limit
+fn hostBandwidthThrottle(ENetHost host) as enet_host_bandwidth_throttle
+fn hostRandomSeed() U64 as enet_host_random_seed
+fn hostRandom(ENetHost host) U32 as enet_host_random
+
+
+-- peer management
+
+fn peerSend(ENetPeer peer, U8 channelID, ENetPacket packet) Int as enet_peer_send
+fn peerReceive(ENetPeer peer, CPtr[U8] channelID) ENetPacket? as enet_peer_receive
+fn peerPing(ENetPeer peer) as enet_peer_ping
+fn peerPingInterval(ENetPeer peer, U32 pingInterval) as enet_peer_ping_interval
+fn peerTimeout(ENetPeer peer, U32 timeoutLimit, U32 timeoutMinimum, U32 timeoutMaximum) as enet_peer_timeout
+fn peerReset(ENetPeer peer) as enet_peer_reset
+fn peerDisconnect(ENetPeer peer, U32 data) as enet_peer_disconnect
+fn peerDisconnectNow(ENetPeer peer, U32 data) as enet_peer_disconnect_now
+fn peerDisconnectLater(ENetPeer peer, U32 data) as enet_peer_disconnect_later
+fn peerThrottleConfigure(ENetPeer peer, U32 interval, U32 acceleration, U32 deceleration) as enet_peer_throttle_configure
+fn peerThrottle(ENetPeer peer, U32 rtt) Int as enet_peer_throttle
+

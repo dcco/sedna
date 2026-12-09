@@ -19,7 +19,9 @@ type lhs_type =
 	| RawStructLT of canon_name * string * (string * g_type) list * g_type list
 
 let nullable_type (t: lhs_type): bool = match t with
-	LT (NullableTy _) -> true
+	LT (PrimTy "String") -> true
+	| LT (PrimTy "OID") -> true
+	| LT (NullableTy _) -> true
 	| LT (CPtrTy _) -> true
 	| LT BotTy -> true
 	| LT _ -> false

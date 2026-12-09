@@ -1,7 +1,14 @@
 
+	-- action updates
+
 fn idleUpdate(GameObj self)
 	var wall = self.body.wall
-	if wall.obstruct && wall.bot then
+	if wall.bot then
+		self.body.yacc = 0
+	else
+		self.body.yacc = _GRAV_CONST
+	end
+	if wall.obstruct && wall.bot && self.body.yspd >= 0 then
 		self.body.xspd = 0
 	end
 end
@@ -13,16 +20,63 @@ fn bounceUpdate(GameObj self)
 	elsif self.body.xspd = 0 then self.body.xspd = +0x200 end
 end
 
+fn vBounceUpdate(GameObj self)
+	var wall = self.body.wall
+	if wall.obstruct && wall.bot then self.body.yspd = -0x200
+	elsif wall.obstruct && wall.top then self.body.yspd = +0x200
+	elsif self.body.yspd = 0 then
+		if wall.bot then self.body.yspd = -0x200
+		else self.body.yspd = +0x200 end
+	end
+end
+
+fn testBounceUpdate(GameObj self, Int speed)
+	var wall = self.body.wall
+	(*if wall.obstruct && wall.bot then self.body.yspd = -speed
+	elsif wall.obstruct && wall.top then self.body.yspd = speed
+	elsif self.body.yspd = 0 then
+		if wall.bot then self.body.yspd = -speed
+		else self.body.yspd = speed end
+	end*)
+	if wall.obstruct && wall.left then self.body.xspd = speed
+	elsif wall.obstruct && wall.right then self.body.xspd = -speed
+	elsif self.body.xspd = 0 then self.body.xspd = speed end
+end
+
 fn doAct(ObjAct act, GameObj self)
 	match act
 	case BounceAct do
 		self.bounceUpdate()
+	case VBounceAct do
+		self.vBounceUpdate()
+	case TestBounceAct do
+		self.testBounceUpdate(act.speed)
 	case PCAct do
+	case PCLedgeAct do
 	case IdleAct do
 		self.idleUpdate()
 	owise
 		panic("ActDef.sm - Unsupported action.")
 	end
+end
+
+	-- action animations
+
+fn pcAnim(GameObj self, Game game) AnimState
+	var wall = self.body.wall
+	if !wall.bot then return FallAnim
+	elsif game.ps.moving then return WalkAnim end
+	return DefAnim
+end
+
+fn animAct(ObjAct act, GameObj self, Game game) AnimState
+	match act
+	case IdleAct do return DefAnim
+	case PCAct do return self.pcAnim(game)
+	case PCLedgeAct do return LedgeGrabAnim
+	case BounceAct do return DefAnim
+	end
+	return DefAnim
 end
 
 (*

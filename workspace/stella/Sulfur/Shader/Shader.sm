@@ -8,7 +8,9 @@ struct ShaderDef{
 	String? uSampler,
 	String? uPers,
 	Int instSize,
-	1d[ShaderAttrDef] instAttrList
+	1d[ShaderAttrDef] instAttrList,
+	1d[String] uniformList,
+	1d[String]? uTexList
 }
 
 	(*
@@ -23,14 +25,15 @@ struct Shader{
 	U32 instVBO,
 	Int instSize,
 	Int uSampler,	-- may be -1
-	Int uPers 		-- may be -1
+	Int uPers, 		-- may be -1
+	1d[Int] uniformList
 }
 
 	(*
 		shader initialization
 	*)
 
-fn makeShaderSrc(CPtr[U8] src, U32 sType) U32
+fn makeShaderSrc(CPtr[U8] src, String debugName, U32 sType) U32
 	var s = glCreateShader(sType)
 	glShaderSource(s, 1, cBox(src), null)
 	glCompileShader(s)
@@ -42,16 +45,23 @@ fn makeShaderSrc(CPtr[U8] src, U32 sType) U32
 		glGetShaderiv(s, _GL_INFO_LOG_LENGTH, errLen)
 		var errBuf = cAlloc(~U8, cRead(errLen))
 		glGetShaderInfoLog(s, cRead(errLen), errLen, errBuf)
-		panic("Shader.sm - Could not compile shaders.\n" + toString(errBuf))
+		panic("Shader.sm - Could not compile shader '" + debugName + "'.\n" + toString(errBuf))
 	end
 
 	return s
 end
 
-fn initShader(CPtr[U8] vs, CPtr[U8] fs, ShaderDef sDef) Shader
+fn glCheckError(String s)
+	var e = glGetError()
+	if e != _GL_NO_ERROR then
+		panic("BING ERROR: " + s + " -- " + toString(e))
+	end
+end
+
+fn initShader(String debugName, CPtr[U8] vs, CPtr[U8] fs, ShaderDef sDef) Shader
 	-- compile GLSL shader files
-	var frag = makeShaderSrc(fs, _GL_FRAGMENT_SHADER)
-	var vert = makeShaderSrc(vs, _GL_VERTEX_SHADER)
+	var frag = makeShaderSrc(fs, debugName + ".fs", _GL_FRAGMENT_SHADER)
+	var vert = makeShaderSrc(vs, debugName + ".vs", _GL_VERTEX_SHADER)
 
 	-- build shader program
 	var prog = glCreateProgram()
@@ -79,9 +89,8 @@ fn initShader(CPtr[U8] vs, CPtr[U8] fs, ShaderDef sDef) Shader
 	var vertexVBO = cBox(_0)
 	var instVBO = cBox(_0)
 	glGenVertexArrays(1, vao)
-	glGenVertexArrays(1, vertexVBO)
-	glGenVertexArrays(1, instVBO)
-
+	glGenBuffers(1, vertexVBO)
+	glGenBuffers(1, instVBO)
 	glBindVertexArray(cRead(vao))
 
 	-- initialize vertex attributes
@@ -131,14 +140,40 @@ fn initShader(CPtr[U8] vs, CPtr[U8] fs, ShaderDef sDef) Shader
 		end
 	end
 
+	-- locate remaining uniforms
+	var uniformList = new 1d[~Int]
+	for i < |sDef.uniformList| do
+		var _uxName = sDef.uniformList[i]
+		var ux = glGetUniformLocation(prog, cString(_uxName))
+		if ux < 0 then
+			panic("Shader.sm - Could not load shader uniform " + _uxName)
+		end
+		uniformList += ux
+	end
+
+	-- initialize extra uniform textures
+	var uTexList = sDef.uTexList
+	if uTexList isnt null then
+		for i < |uTexList| do
+			var _uTexName = uTexList[i]
+			if _uTexName isnt null then
+				var uTex = glGetUniformLocation(prog, cString(_uTexName))
+				glUniform1i(uTex, i + 1)
+			end
+		end
+	end
+
+	glCheckError("Shader.sm - Error while initializing: " + debugName)
+
 	return new Shader{
 		prog = prog,
 		vao = cRead(vao),
 		vertexVBO = cRead(vertexVBO),
 		instVBO = cRead(instVBO),
-		instSize = 0,
+		instSize = sDef.instSize,
 		uSampler = uSampler,
-		uPers = uPers
+		uPers = uPers,
+		uniformList = uniformList
 	}
 end
 
@@ -149,11 +184,9 @@ end
 fn drawData(Shader shader, Mesh mesh, TexArray texArr, 1d[U8] data, Int total)
 	glBindVertexArray(shader.vao)
 
-	--print("mesh: " + toString(|mesh.rawData|) + ", data: " + toString(|data|) + ", data total: " + toString(total))
-
 	glBindBuffer(_GL_ARRAY_BUFFER, shader.vertexVBO)
 	glBufferData(_GL_ARRAY_BUFFER, toI64(mesh.total * _VERTEX_SIZET), toRawPtr(mesh.rawData), _GL_DYNAMIC_DRAW)
-
+	
 	glBindBuffer(_GL_ARRAY_BUFFER, shader.instVBO)
 	glBufferData(_GL_ARRAY_BUFFER, toI64(|data|), toRawPtr(data), _GL_DYNAMIC_DRAW)
 

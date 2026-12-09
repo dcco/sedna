@@ -2,18 +2,20 @@
 	(* mesh data *)
 
 struct Mesh{
+	Int rId,
 	Int total,
 	1d[Vertex] vertList,
 	1d[Float] rawData
 }
 
-fn nullMesh() Mesh
+(*fn nullMesh() Mesh
 	return new Mesh{
+		rId = -1,
 		total = 0,
 		vertList = new 1d[~Vertex],
 		rawData = new 1d[~Float]
 	}
-end
+end*)
 
 fn newMesh(1d[Float] vs, 1d[Float] uv) Mesh
 	var vertList = new 1d[~Vertex]
@@ -50,8 +52,10 @@ fn newMesh(1d[Float] vs, 1d[Float] uv) Mesh
 		rawData[ix + 7] = vertList[i].norm.3
 	end
 	return new Mesh{
+		rId = -1,
 		total = |vertList|,
 		vertList = vertList,
 		rawData = rawData
 	}
 end
+

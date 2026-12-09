@@ -1,16 +1,27 @@
 
-struct Game{
-	Camera cam,
-	Room room,
-	GameObj? player,
-	1d[GameObj] _objList 
+	-- special variables relevant to the player state
+struct PCAux{
+	Bool moving,
+	Int ledgeCooler
 }
 
-fn newGame(Camera cam, Room room) Game
+struct Game{
+	Camera3d cam,
+	Room room,
+	GameObj? player,
+	PCAux ps,
+	1d[GameObj] _objList
+}
+
+fn newGame(Camera3d cam, Room room) Game
 	return new Game{
 		cam = cam,
 		room = room,
-		player = null, 
+		player = null,
+		ps = new PCAux{
+			moving = false,
+			ledgeCooler = 0
+		},
 		_objList = new 1d[~GameObj]
 	}
 end
@@ -31,10 +42,12 @@ fn reset(Game game)
 	player.body.hitBox.y = fromTile(sy)
 	game.addObj(player)
 	game.player = player
+	game.cam.focus = new FacingFocus{ obj = player.body, offset = 0 }
+	-- old offset = game.cam.canvasWidth / 6
 	-- initialize other objects
 	from i = sx - 50 while i <= sx + 50,
 		j = sy - 30 while j <= sy + 30 do
-		var tile = game.room.data[i, j]
+		var tile = game.room.main[i, j]
 		if tile isnt null then
 			if tile.obj != 0 then
 				var objDef = EObjType(tile.obj).def
@@ -50,44 +63,4 @@ fn reset(Game game)
 	box.body.hitBox.x = fromTile(sx + 4)
 	box.body.hitBox.y = fromTile(sy - 5)
 	game.addObj(box)*)
-end
-
-fn input(Game game)
-	var player = game.player
-	if player is null then return end
-	var body = player.body
-	-- walking/strafing
-	if inputDown(KLeft) then
-		body.tarXspd = -_MAY_XSPD
-		body.facing = false
-	elsif inputDown(KRight) then
-		body.tarXspd = _MAY_XSPD
-		body.facing = true
-	else
-		body.tarXspd = 0
-	end
-	-- accel speed
-	--var facing = body.facing
-	body.xacc = _MAY_XACC
-	-- jumping
-	if inputPress(KA) then
-		body.yspd = -_MAY_JUMP_SPD - toInt(abs(toFloat(body.xspd) * _MAY_JUMP_XFACTOR))
-	end
-	-- gravity
-	if inputDown(KA) && body.yspd < -_MAY_HOLD_THRESH then
-		body.yacc = _MAY_HOLD_GRAV
-	else
-		body.yacc = _GRAV_CONST
-	end
-end
-
-fn dontDrawObjTile(Int obj, Int x, Int y) end
-
-fn draw(Game game, Fn(Int, Int, Int) drawObjTile)
-	var cam = game.cam
-	for i < |game._objList| do
-		var obj = game._objList[i]
-		obj.draw()
-	end
-	game.room.draw(cam, drawObjTile)
 end

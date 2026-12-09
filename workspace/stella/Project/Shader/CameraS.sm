@@ -1,0 +1,52 @@
+
+struct CameraS{
+	-- main variables
+	Float z,
+	Int tilt,
+	-- derived variables
+	1d[Float] camMat,
+	-- editor (projection related) variables
+	Int ww,
+	Int wh,
+	Int zoom
+}
+
+fn _setCamMat(Float z, Int tilt) 1d[Float]
+	var camMat = idMat()
+	var rad = toRadians(tilt)
+	camMat.rotateX(rad)
+	camMat.translate(0.0, z * sin(rad), z * cos(rad))
+	return camMat
+end
+
+fn newCameraS(Int ww, Int wh, Int zoom) CameraS
+	var camMat = idMat()
+	--camMat.rotateX(toRadians(-5))
+	--camMat.translate(-0.5, 1.5, -8.5)
+	return new CameraS{
+		z = -30.0,
+		tilt = -5,
+		camMat = _setCamMat(-30.0, -5),
+		ww = ww,
+		wh = wh,
+		zoom = zoom
+	}
+end
+
+fn debugUpdate(CameraS cam, Input? input)
+	if input is null then return end
+	if input.keyDown[_GLFW_KEY_N] then
+		cam.tilt = cam.tilt - 1
+	elsif input.keyDown[_GLFW_KEY_M] then
+		cam.tilt = cam.tilt + 1
+	end
+	if input.keyDown[_GLFW_KEY_Z] then
+		cam.z = cam.z - 0.3
+	elsif input.keyDown[_GLFW_KEY_X] then
+		cam.z = cam.z + 0.3
+	end
+	cam.camMat = _setCamMat(cam.z, cam.tilt)
+end
+
+
+

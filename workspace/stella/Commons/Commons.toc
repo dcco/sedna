@@ -4,14 +4,15 @@ module Core
 	type Color
 	type Range
 	type Rect
+	type Matrix
 end
 
 module Data
-	references Sys.Os
 	type HashMap
 end
 
 module Project
+	references Commons.Core
 	type Units
 	type OrderList
 end

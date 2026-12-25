@@ -3,8 +3,9 @@ open Dusk_type
 
 	(* int bool is TRUE when UNSIGNED *)
 type raw_token = INT of Int64.t * bool * bit_width | FLOAT of float | F64 of float | TRUE | FALSE | NULL
-	| STRLIT of string | CHARLIT of int | KLIT of string | T_INT of bool * bit_width
-	| ID of string | TID of string | VID of string | CID of string | DIM of int | T_TYPE | T_FN | T_OUT
+	| STRLIT of string | CHARLIT of int | T_INT of bool * bit_width
+	| ID of string | TID of string | VID of string | VNID of string | CID of string
+	| DIM of int | T_TYPE | T_FN | T_OUT
 	| REFERENCES | MODULE | MODULES | AS | IFACE | FTOR | REQUIRES | IMPL | IMPLEMENTS | WITH | END
 	| L_LINKER
 	| TYPE | STRUCT | ENUM | EXTENDS | ATTRS | UNION | CONST | GLOBALS
@@ -35,7 +36,6 @@ let string_of_raw_token tk = match tk with
 	| F64 f -> (string_of_float f) ^ "l"
 	| STRLIT s -> "\"" ^ (String.escaped s) ^ "\""
 	| CHARLIT c -> "\'" ^ (Char.escaped (Char.chr c)) ^ "\'"
-	| KLIT s -> "^" ^ s
 	| DIM i -> (string_of_int i) ^ "d"
 	(*| VDIM -> "1v"*)
 	| T_INT(u, s) -> string_of_iType u s
@@ -48,7 +48,8 @@ let string_of_raw_token tk = match tk with
 	| NULL -> "null"
 	| ID x -> "id:" ^ x
 	| TID x -> "tid:" ^ x
-	| VID x -> "vid:" ^ x
+	| VID x -> "tvar:" ^ x
+	| VNID x -> "tvar: " ^ x
 	| CID x -> "cid:" ^ x
 	| REFERENCES -> "references"
 	| MODULE -> "module"

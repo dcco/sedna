@@ -44,6 +44,6 @@ let rec string_of_ltype (tau: lhs_type): string = match tau with
 
 let rec approxGenType (tau: lhs_type): g_type = match tau with
 	LT t -> t
-	| NullLT -> VarTy "A"
+	| NullLT -> VarTy(NullableKind, "A")
 	| RawTupleLT tau_l -> TupleTy(false, List.map approxGenType tau_l)
 	| RawStructLT(x, _, _, tau_l) -> NamedTy(x, tau_l)

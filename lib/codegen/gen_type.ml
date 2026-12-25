@@ -274,13 +274,13 @@ let rec gcElemType (debug: string) (cont: llvm_cont) (env: dusk_env) (tau: g_typ
 		) 
 		| _ -> failwith ("BUG: gen_type.ml - Invalid type \"" ^ (cr t) ^ "\" encountered while constructing GC layout for type.")
 	)
-	| PrimTy "String" -> [DirectChild]
+	| PrimTy x -> if List.mem x ["String"; "PRNG"; "FileReader"; "FileWriter"] then [DirectChild] else []
 	| ArrayTy(_, _) -> [DirectChild]
 	| TupleTy(_, tau_l) -> gcElemTypeList debug cont env 0 tau_l
 	| NullableTy tau -> gcElemType debug cont env tau
 	| XPtrTy -> [DirectChild]
 	| VarTy _ -> [DirectChild]
-	| PrimTy _ | IntTy _ | TagOfTy _ | FunTy _ | TValTy _ | CPtrTy _ | BotTy -> []
+	| IntTy _ | TagOfTy _ | FunTy _ | TValTy _ | CPtrTy _ | BotTy -> []
 and gcElemTypeList (debug: string) (cont: llvm_cont) (env: dusk_env) (fieldOffset: int) (tau_l: g_type list): gc_child list =
 	let tau_s = struct_type context (Array.of_list (List.map (fun t -> genStoreType (toStoreType debug env t)) tau_l)) in
 	let childList = ref [] in

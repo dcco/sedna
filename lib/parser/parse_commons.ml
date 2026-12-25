@@ -127,8 +127,9 @@ let parseDeclTId (debug: string): string parser = fun tkList -> match tkList wit
 
 let parseBaseTId = parseDeclTId
 
-let parseVId (debug: string): string parser = fun tkList -> match tkList with
-	(VID x, _) :: tkRem -> Valid (x, tkRem)
+let parseVId (debug: string): (tvar_kind * string) parser = fun tkList -> match tkList with
+	(VID x, _) :: tkRem -> Valid ((HeapKind, x), tkRem)
+	| (VNID x, _) :: tkRem -> Valid ((NullableKind, x), tkRem)
 	| tk :: _ -> Error (BadToken_Err(tk, debug))
 	| _ -> Error (EOF_Err debug)
 

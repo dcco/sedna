@@ -1,0 +1,10 @@
+references Sys.Os
+
+	(* function is missing return statement *)
+fn f(Int z) Int
+	print(toString(z))
+end
+
+lin main()
+	f(6)
+end

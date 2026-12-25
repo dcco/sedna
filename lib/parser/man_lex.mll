@@ -132,6 +132,7 @@ rule token = parse
 
 	| "\"" { strlit (lexeme_start_p lexbuf) "" lexbuf }
 	| "\'" { charlit (lexeme_start_p lexbuf) lexbuf }
+	| (['A'-'Z'] "N") as s { lexWrap lexbuf (VNID s) }
 	| (['A'-'Z']) as x { lexWrap lexbuf (VID (String.make 1 x)) }
 	| ("_"? ['a'-'z'] idChar*) as x { lexWrap lexbuf (ID x) }
 	| ("_" ['A'-'Z''_']['A'-'Z''_''0'-'9']*) as x { lexWrap lexbuf (CID x) }
@@ -146,7 +147,6 @@ rule token = parse
 	| (("-"? numChar+ "." numChar+) as f) ['l''L'] { lexWrap lexbuf (F64 (float_of_string f)) }
 	| ("-"? numChar+ "." numChar+) as f { lexWrap lexbuf (FLOAT (float_of_string f)) }
 
-	| "^" (['a'-'z']+ as k) { lexWrap lexbuf (KLIT k) }
 	| "_" { lexWrap lexbuf UNDERSCORE }
 	| ".." { lexWrap lexbuf ELLIP }
 	| "." { lexWrap lexbuf DOT }

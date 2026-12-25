@@ -11,49 +11,16 @@ open Tc_type
 open Tc_err
 open Tc_cont
 open Tc_subtype
+open Tc_wf_type
 open Calc_exp
-	
-	(*
-		** type discrimination
 
-		types come in 3 flavors
-		- primitive types
-		- stack pointer types (boxed types)
-		- heap pointer types (heap types)
-	*)
-
-let is_boxed_type (env: type_env) (tau: g_type): bool = match tau with
-	TupleTy _ -> true
-	| NamedTy(cx, _) -> (match Hashtbl.find_opt env.globalTIds (cr cx) with
-		Some (_, TcTDef td) -> (match td with
-			TupUnionTD _ -> true
-			| _ -> false
-		)
-		| _ -> failwith "BUG: tc_exp.ml - Invalid type encountered while checking boxed type status."
-	)
-	| _ -> false
-
-let is_heap_type (env: type_env) (tau: g_type): bool = match tau with
-	NamedTy(cx, _) -> (match Hashtbl.find_opt env.globalTIds (cr cx) with
-		Some (_, TcTDef td) -> (match td with
-			StructTD _ -> true
-			| StrUnionTD _ -> true
-			| _ -> false
-		)
-		| _ -> failwith "BUG: tc_exp.ml - Invalid type encountered while checking heap type status."
-	)
-	| ArrayTy(_, _) -> true
-	| _ -> false
+	(* special type discrimination (for lhs) *)
 
 let is_heap_type_lhs (env: type_env) (tau: lhs_type): bool = match tau with
 	LT tau' -> is_heap_type env tau'
 	| NullLT -> true
 	| RawTupleLT _ -> false
 	| RawStructLT _ -> true
-
-let is_var_type (tau: lhs_type): bool = match tau with
-	LT (VarTy _) -> true
-	| _ -> false
 
 	(* boxed type auxiliaries *)
 
@@ -110,7 +77,7 @@ let lookup_union_case (p: l_pos) (env: type_env) (tau: g_type) (tag: string): (c
 
 let guard_set_of_type (env: type_env) (tau: lhs_type): guard_set option = match tau with
 	LT (CPtrTy _) -> None
-	| LT tau -> if is_heap_type env tau then Some (null_guard_set false) else None
+	| LT tau -> if is_heap_type env tau && not (includes_null tau) then Some (null_guard_set false) else None
 	| NullLT -> Some (null_guard_set true)
 	| _ -> None
 
@@ -182,7 +149,7 @@ let tc_fun_var (env: type_env) (f: canon_name) (tau_a: lhs_type option)
 
 let stub_cn (x: string): canon_name = CN(x, [x])
 
-let tc_init_sol (xl: string list) (_tl: g_type list) (p: l_pos): tvar_env tc_res =
+let tc_init_sol (xl: (tvar_kind * string) list) (_tl: g_type list) (p: l_pos): tvar_env tc_res =
 	if List.length xl <> List.length _tl then Error (MismatchedTArgNum_Err(List.length _tl, List.length xl, p))
 	else Valid (gen_sol xl _tl)
 
@@ -271,7 +238,7 @@ let tc_op (env: type_env) (xop: x_op) (tau_a: lhs_type) (p: l_pos): (string * ca
 	| (EnumRawOp, _) -> Error (NonEnum_Err(tau_a, p))
 		(* object id *)
 	| (OidOp, _) ->
-		if is_heap_type_lhs env tau_a || is_var_type tau_a then Valid ("<< oid >>", ([VarTy "A"], oidTy), fun el _ ->
+		if is_heap_type_lhs env tau_a then Valid ("<< oid >>", ([VarTy(NullableKind, "AN")], oidTy), fun el _ ->
 			Valid (List.hd el)
 		) else Error (NonObjectPtr_Err(tau_a, p))
 		(* array measure *)
@@ -332,7 +299,7 @@ let tc_var (env: type_env) (x: canon_name) (p: l_pos): (string * g_type) tc_res 
 		- type args
 	*)
 let tc_struct_lookup (env: type_env) (ctor: canon_name)
-	(p: l_pos): (canon_name * bool * canon_name field_list * string list) tc_res = match Hashtbl.find_opt env.globalTIds (cr ctor) with
+	(p: l_pos): (canon_name * bool * canon_name field_list * (tvar_kind * string) list) tc_res = match Hashtbl.find_opt env.globalTIds (cr ctor) with
 	Some (_, TcTDef (StructTD(xl, fpl))) ->
 		Valid (ctor, false, fpl, xl)
 	| Some (_, TcCtorS(cx_parent, fpl)) ->
@@ -416,7 +383,7 @@ let rec tc_exp (env: type_env) (e: r_exp): (gen_exp * lhs_type) tc_res = match e
 					let* _ = tc_subtype sol (FieldTCInfo(cr cx, x, tau_p)) tau_a tau_p p in Valid e' 
 		) fpl in
 			(* - apply solution *)
-		let* _ = complete_sol sol p in
+		let* _ = complete_sol env sol p in
 		let* t_pl' = extract_sol sol t_pl p in
 			(* - return struct type *)
 		let el_f' = if tagFlag then (EnumExpC(cr cx, false)) :: el' else el' in
@@ -460,7 +427,7 @@ let rec tc_exp (env: type_env) (e: r_exp): (gen_exp * lhs_type) tc_res = match e
 			let* _ = tc_subtype sol (FieldTCInfo(cr cx, x, tau_p)) tau_a tau_p p in Valid e'
 		) (List.combine etl' fpl) in
 			(* - apply solution *)
-		let* _ = complete_sol sol p in
+		let* _ = complete_sol env sol p in
 		let* t_pl' = extract_sol sol t_pl p in
 			(* - return struct type *)
 		let el_f' = if tagFlag then (EnumExpC(cr cx, false)) :: el' else el' in
@@ -490,7 +457,7 @@ let rec tc_exp (env: type_env) (e: r_exp): (gen_exp * lhs_type) tc_res = match e
 		let* (fRaw, (tau_pl, _tau_rn), f_res) = tc_fun_exp env ef (hd_opt tau_al) in
 		try let sol = new_sol () in
 			let* _ = tc_type_list sol (CallTCInfoStub(fRaw, tau_pl, _tau_rn)) tau_al tau_pl p in
-			let* _ = complete_sol sol p in
+			let* _ = complete_sol env sol p in
 			let tau_rf = apply_sol sol _tau_rn in
 			let* ef' = f_res el' tau_rf in Valid (ef', LT tau_rf)
 		with Invalid_argument _ -> failwith "BUG: tc_exp.ml - Unknown operator OOB exception."
@@ -588,7 +555,7 @@ let update_guard_map (env: type_env) (guardMap: guard_map) (x: string) (tau: lhs
 	(* pattern type-checking *)
 
 let tc_update_env (cont: fun_cont) (env: type_env) (x: string) (tau: g_type) (e: gen_exp): (gen_exp * type_env) =
-	let e' = if cont.lf = Lin && is_heap_type env tau then GCNewRootExpC e else e in
+	let e' = if cont.lf = Lin && is_gc_type env tau then GCNewRootExpC e else e in
 	(e', { env with localIds = StringMap.add x tau env.localIds })
 
 type pat_var = PlainVar of string | PatVar of string
@@ -717,7 +684,7 @@ let rec tc_stmt (cont: fun_cont) (env: type_env) (s: r_stmt) (tau_r: g_type): (t
 		let (tau_x, gFlag) = tc_simple_var env (cr x) in
 		let* _ = tc_simp_subtype (AssignTCInfo(cr x, tau_x)) tau tau_x p in 
 		let env' = { env with guardMap = update_guard_map env env.guardMap (cr x) tau } in
-		if is_heap_type env tau_x && gFlag then
+		if is_gc_type env tau_x && gFlag then
 			let e_repl' = GCReplaceRootExpC(VarExpC (cr x), e') in
 			Valid (env', [AssignStmtC(cr x, e_repl')], false)
 		else Valid (env', [AssignStmtC(cr x, e')], false)
@@ -934,7 +901,7 @@ let tc_dec (env: type_env) (d: r_dec): ((string * gen_dec) list) tc_res = match 
 			Valid (cr f, e', tau_f)
 		) fl in
 		let sl = List.map (fun (x, e', tau) ->
-			let e_gc = if is_heap_type env tau then GCNewRootExpC e' else e' in
+			let e_gc = if is_gc_type env tau then GCNewRootExpC e' else e' in
 			AssignStmtC(x, e_gc)
 		) fl' in
 		let iDec =

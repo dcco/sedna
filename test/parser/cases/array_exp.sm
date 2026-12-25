@@ -1,0 +1,8 @@
+
+fn main()
+	var x = new 1d(36)[.. 0]
+	var y = new 2d(13, 19)[.. 0.0]
+	var z = x[0] + y[x[1]]
+	var i = |x|
+	x[z] = i * 2
+end

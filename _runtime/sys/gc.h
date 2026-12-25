@@ -269,7 +269,7 @@ void _gc_mark_obj(gc_obj_t* obj) {
 	obj->color = GC_BLACK;
 	// array (with nested pointers) case
 	if (obj->arrFlag == ARR_NEST) {
-		if (obj->type == NULL) _gc_mark_array_direct((gc_array_t*) (obj + 1));
+		if (obj->type == NULL) _gc_mark_array_direct((gc_array_t*) _gc_inc(obj));
 		else _gc_mark_array_layout((gc_array_t*) _gc_inc(obj), obj->type);
 		return;
 	} else if (obj->arrFlag == ARR_FLAT) return;
@@ -327,15 +327,11 @@ void _gc_sweep() {
 	gc_phase = PHASE_NEW;
 }
 
-//int8_t z = 0;
-
 extern void gc_collect() {
-	///if (z < 25) printf("gc\n");
-	//z = z + 1;
 	// add roots to gray set
 	if (gc_phase == PHASE_NEW) {
 		for (int i = 0; i < gc_root_total; i++) {
-			_gray_push(gc_roots[i]);
+			if (gc_roots[i] != NULL) _gray_push(gc_roots[i]);
 		}
 		gc_phase = PHASE_MARK;
 	}

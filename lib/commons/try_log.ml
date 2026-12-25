@@ -59,6 +59,10 @@ let hookLogRes (err: string -> unit) (LogRes(v, lx): 'a try_log_res): unit = mat
 	None -> err (String.concat "\n" lx)
 	| _ -> ()
 
+let hookLogResFail (err: unit -> unit) (LogRes(v, _): 'a try_log_res): unit = match v with
+	None -> ()
+	| _ -> err ()
+
 let rec mapLogRes (f: 'a -> 'b try_log_res) (l: 'a list): ('b list) try_log_res = match l with
 	[] -> LogRes(Some [], [])
 	| v :: t ->

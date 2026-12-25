@@ -1,0 +1,14 @@
+
+	(* calling an implied non-nullable with a nullable should not work *)
+fn f(T v, Int i) T?
+	if i < 0 then return null end
+	return v
+end
+
+struct Bar{
+	Int z
+}
+
+lin main()
+	var z = f(new Bar{ z = 99 }, 0)
+end

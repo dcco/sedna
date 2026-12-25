@@ -1,0 +1,18 @@
+
+	(* double nullable struct construction should not work *)
+struct Foo[T]{
+	T? elem
+}
+
+struct Bar{
+	Int z
+}
+
+fn newBar(Int z) Bar?
+	if z = 0 then return null end
+	return new Bar{ z = z }
+end
+
+lin main()
+	var x = new Foo{ elem = newBar(99) }
+end

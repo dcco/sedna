@@ -26,6 +26,7 @@ let cr (CN(x, _)) = x
 	*)
 
 type bit_width = S8 | S16 | S32 | S64
+type tvar_kind = AnyKind | HeapKind | NullableKind
 
 type 'm raw_type =
 		(* first level types *)
@@ -41,7 +42,7 @@ type 'm raw_type =
 	| TValTy of 'm raw_type
 	| BotTy
 		(* polymorphism types *)
-	| VarTy of string
+	| VarTy of tvar_kind * string
 		(* special types *)
 	| CPtrTy of 'm raw_type
 	| XPtrTy
@@ -77,7 +78,7 @@ let rec string_of_type (f: 'm -> string) (tau: 'm raw_type): string = match tau 
 	| TValTy tau -> "TYPE[" ^ (string_of_type f tau) ^ "]"
 	| BotTy -> "BOT"
 
-	| VarTy a -> a
+	| VarTy(_, a) -> a
 
 	| CPtrTy tau -> "CPtr[" ^ (string_of_type f tau) ^ "]"
 	| XPtrTy -> "XPtr"
@@ -134,7 +135,7 @@ type 'm any_union_case =
 	| StrUnionCase of 'm * 'm field_list * enum_back
 
 type 'm raw_tdef =
-	StructTD of string list * 'm field_list
+	StructTD of (tvar_kind * string) list * 'm field_list
 	| EnumTD of 'm enum_case list
 	| TupUnionTD of ('m tup_union_case) list
 	| StrUnionTD of ('m str_union_case) list

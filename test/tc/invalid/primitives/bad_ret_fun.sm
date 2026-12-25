@@ -1,0 +1,9 @@
+
+	(* function returns incorrect type *)
+fn f(Int z) Float
+	return z * z
+end
+
+lin main()
+	f(6)
+end

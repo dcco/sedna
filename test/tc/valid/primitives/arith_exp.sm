@@ -1,0 +1,5 @@
+
+lin main()
+	var x = 0
+	3 + (2 * (x * x) + 3 * x - 4) / 6 
+end

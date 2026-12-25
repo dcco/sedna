@@ -1,8 +1,0 @@
-{
-	"lib": [
-		"GLFW",
-		"OpenGL",
-		"STBImage"
-	],
-	"scrap": []
-}

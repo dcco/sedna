@@ -1,0 +1,12 @@
+
+fn f(Int a, Int b) Int
+	return a + b + b
+end
+
+fn g() Float
+	return 3.14
+end
+
+lin main()
+	f(0, g())
+end

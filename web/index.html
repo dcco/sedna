@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<title>Sedna</title>
+</head>
+<body>
+	<h1>Sedna</h1>
+	<pre id="output"></pre>
+
+	<script type="module">
+		import {
+			WASI,
+			File,
+			OpenFile,
+			ConsoleStdout
+		} from "https://esm.sh/@bjorn3/browser_wasi_shim@0.4.2";
+
+		const output = document.getElementById("output");
+
+		async function main() {
+			// Set up WASI file descriptors
+			const fds = [
+				new OpenFile(new File([])), // stdin
+				ConsoleStdout.lineBuffered(msg => {
+					output.textContent += msg + "\n";
+				}),
+				ConsoleStdout.lineBuffered(msg => {
+					output.textContent += "[ERROR] " + msg + "\n";
+				})
+			];
+
+			const wasi = new WASI([], [], fds);
+
+			// Load WASM
+			const response = await fetch("./main.wasm");
+			if (!response.ok)
+				throw new Error("Failed to load WASM");
+
+			const bytes = await response.arrayBuffer();
+
+			// Instantiate
+			const { instance } = await WebAssembly.instantiate(
+				bytes,
+				{
+					wasi_snapshot_preview1: wasi.wasiImport
+				}
+			);
+
+			// Execute
+			const exitCode = wasi.start(instance);
+
+			console.log("Exit code:", exitCode);
+		}
+
+		main().catch(console.error);
+	</script>
+</body>
+</html>

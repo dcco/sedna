@@ -92,7 +92,8 @@ let unsignIntCoreList intTy = [
 	("toFloat", UnaryASMSym "utof", [intTy], floatTy);
 ]
 
-let varTy x = VarTy x
+let varTy x = VarTy(HeapKind, x)
+let avarTy x = VarTy(AnyKind, x)
 
 let builtinList =
 	anyIntCoreList i8Ty @
@@ -253,10 +254,10 @@ let builtinList =
 	("panic", ExternalSym, [stringTy], BotTy);
 
 		(* polymorphic functions *)
-	("insert", ExternalSym, [ArrayTy(1, varTy "A"); varTy "A"], unitTy);
-	("remove", ExternalSym, [ArrayTy(1, varTy "A"); intTy], unitTy);
-	("flush", ExternalSym, [ArrayTy(1, varTy "A")], unitTy);
-	("clear", ExternalSym, [ArrayTy(1, varTy "A")], unitTy);
+	("insert", ExternalSym, [ArrayTy(1, avarTy "A"); avarTy "A"], unitTy);
+	("remove", ExternalSym, [ArrayTy(1, avarTy "A"); intTy], unitTy);
+	("flush", ExternalSym, [ArrayTy(1, avarTy "A")], unitTy);
+	("clear", ExternalSym, [ArrayTy(1, avarTy "A")], unitTy);
 
 		(* byte buffer functions *)
 	("addFloat", ExternalSym, [ArrayTy(1, u8Ty); floatTy], unitTy);
@@ -268,21 +269,21 @@ let builtinList =
 	("toString", ExternalSym, [cStringTy], stringTy);
 
 		(* FFI polymorphic functions *)
-	("cBox", InternalSym "cBox", [varTy "A"], CPtrTy (varTy "A"));
-	("cRead", InternalSym "cRead", [CPtrTy (varTy "A")], varTy "A");
-	("cAlloc", ExternalSym, [TValTy (varTy "A"); intTy], CPtrTy (varTy "A"));
-	("lookup", InternalSym "cLookup", [CPtrTy (varTy "A"); intTy], varTy "A");
+	("cBox", InternalSym "cBox", [avarTy "A"], CPtrTy (avarTy "A"));
+	("cRead", InternalSym "cRead", [CPtrTy (avarTy "A")], avarTy "A");
+	("cAlloc", ExternalSym, [TValTy (avarTy "A"); intTy], CPtrTy (avarTy "A"));
+	("lookup", InternalSym "cLookup", [CPtrTy (avarTy "A"); intTy], avarTy "A");
 
-	("coerce", InternalSym "coerce", [TValTy (varTy "A"); CPtrTy (varTy "B")], CPtrTy (varTy "A"));
-	("toCPtr", ExternalSym, [ArrayTy(1, varTy "A")], CPtrTy (varTy "A"));
-	("toRawPtr", ExternalSym, [ArrayTy(1, varTy "A")], CPtrTy u8Ty);
+	("coerce", InternalSym "coerce", [TValTy (avarTy "A"); CPtrTy (avarTy "B")], CPtrTy (avarTy "A"));
+	("toCPtr", ExternalSym, [ArrayTy(1, avarTy "A")], CPtrTy (avarTy "A"));
+	("toRawPtr", ExternalSym, [ArrayTy(1, avarTy "A")], CPtrTy u8Ty);
 
 		(* amorphous pointer functions *)
-	("fromAnonPtr", InternalSym "coerce", [TValTy (varTy "A"); XPtrTy], varTy "A");
-	("toAnonPtr", UnaryASMSym "nop", [varTy "A"], XPtrTy);
+	("fromAnonPtr", InternalSym "coerce", [TValTy (avarTy "A"); XPtrTy], avarTy "A");
+	("toAnonPtr", UnaryASMSym "nop", [avarTy "A"], XPtrTy);
 
 		(* gc debugger commands *)
-	("gc_bad", ExternalSym, [varTy "A"], boolTy)
+	("gc_bad", ExternalSym, [avarTy "A"], boolTy)
 ]
 
 let prngTy = primTy "PRNG"

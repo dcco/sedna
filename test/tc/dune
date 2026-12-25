@@ -1,0 +1,6 @@
+(test
+ (name test_tc)
+ (libraries alcotest tc)
+ (deps
+ 	(source_tree invalid)
+ 	(source_tree valid)))

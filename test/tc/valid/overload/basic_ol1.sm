@@ -1,0 +1,16 @@
+
+fn f(Int a, Int b) Int
+	return a + b
+end
+
+fn g(Float a, Float b) Float
+	return a + b
+end
+
+fn h(Float a) Float
+	return a * a
+end
+
+fn main()
+	h(g(1.0, 3.0))
+end

@@ -181,13 +181,13 @@ extern float _PRNG_Sys_Os_randomFloat(xoshiro_state_t* prng) {
 		os - time
 	*/
 
-/*extern uint64_t _none_Sys_Os_time() {
+extern uint64_t _none_Sys_Os_time() {
 	return time_ns() / 1000000;
 	//return 0;
 }
 
 extern uint64_t _none_Sys_Os_timeNS() {
 	return time_ns();
-}*/
+}
 
 #endif

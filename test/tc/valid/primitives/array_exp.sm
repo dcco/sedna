@@ -1,0 +1,11 @@
+references Sys.Os
+
+lin main()
+	var a = new 1d(6)[.. 0]
+	var z = 0
+	for i < |a| do
+		a[i] = i + 1
+		z = z + a[i]
+	end
+	print(toString(z))
+end

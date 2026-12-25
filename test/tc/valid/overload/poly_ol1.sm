@@ -1,0 +1,25 @@
+
+struct Foo{
+	Int z
+}
+
+fn f(1d[T] a, Int i) T
+	return a[i]
+end
+
+fn g(String s) Int
+	return |s|
+end
+
+fn g(Foo a) Float
+	return toFloat(a.z)
+end
+
+fn h(Float f) Float
+	return f ** 1.6
+end
+
+lin main()
+	var a = new 1d[new Foo{ z = 44 }]
+	h(g(f(a, 0)))
+end

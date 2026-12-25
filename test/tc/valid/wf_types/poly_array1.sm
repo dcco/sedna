@@ -1,0 +1,14 @@
+
+	(* this type of polymorphism should fail for non-nullable arrays *)
+fn index(1d[T] a, Int i) T
+	return a[i] 
+end
+
+struct Foo{
+	Int z
+}
+
+lin main()
+	var a = new 1d[new Foo{ z = 5 }]
+	index(a, 0)
+end

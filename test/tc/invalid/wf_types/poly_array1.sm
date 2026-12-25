@@ -1,0 +1,10 @@
+
+	(* this type of polymorphism should fail for non-nullable arrays *)
+fn index(1d[T] a, Int i) T
+	return a[i] 
+end
+
+lin main()
+	var a = new 1d[4, 3, 2, 1]
+	index(a, 2)
+end

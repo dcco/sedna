@@ -1,0 +1,8 @@
+	(* function returns without return type declared *)
+fn f(Int z)
+	return toString(z)
+end
+
+lin main()
+	f(6)
+end

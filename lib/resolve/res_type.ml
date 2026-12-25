@@ -25,7 +25,7 @@ let rec resolve_type (env: res_env) (p: l_pos) (tau: m_type): g_type rs_res = ma
 	| NullableTy tau -> let* tau' = resolve_type env p tau in Valid (NullableTy tau')
 	| TValTy tau -> let* tau' = resolve_type env p tau in Valid (TValTy tau')
 	| BotTy -> Valid BotTy
-	| VarTy i -> Valid (VarTy i)
+	| VarTy(k, i) -> Valid (VarTy(k, i))
 	| CPtrTy tau -> let* tau' = resolve_type env p tau in Valid (CPtrTy tau')
 	| XPtrTy -> Valid XPtrTy
 

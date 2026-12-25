@@ -153,7 +153,8 @@ let rec parseAtomType: m_type parser = fun tkList -> match tkList with
 		let* (tau_r, tkRem3) = parseRetTy tkRem2 in
 		Valid (FunTy(tau_pl, tau_r), tkRem3)
 	| (T_INT(u, s), _) :: tkRem -> Valid (IntTy(u, s), tkRem)
-	| (VID x, _) :: tkRem -> Valid (VarTy x, tkRem)
+	| (VID x, _) :: tkRem -> Valid (VarTy(HeapKind, x), tkRem)
+	| (VNID x, _) :: tkRem -> Valid (VarTy(NullableKind, x), tkRem)
 	| (T_TYPE, _) :: tkRem ->
 		let* (tau, tkRem2) = parseBraceWrap parseType "Type Value Type" tkRem in
 		Valid (TValTy tau, tkRem2)
@@ -633,7 +634,7 @@ and parseOwise: (mm_case list) parser = fun tkList -> match tkList with
 
 let parseParam: (string * m_type) parser = fun tkList ->
 	let* (t, tkRem) = parseType tkList in match t with
-		TValTy(VarTy x) -> Valid ((x, t), tkRem) 
+		TValTy(VarTy(_, x)) -> Valid ((x, t), tkRem) 
 		| _ ->
 			let* (x, tkRem2) = parseDeclId "Parameter List" tkRem
 			in Valid ((x, t), tkRem2)
@@ -812,7 +813,7 @@ let parseGlobArg: qual_name option parser = fun tkList -> match tkList with
 	| _ -> Valid (None, tkList)
 *)
 
-let parseTArgs: (string list) parser = fun tkList -> match tkList with
+let parseTArgs: ((tvar_kind * string) list) parser = fun tkList -> match tkList with
 	(LBRACE, _) :: _ ->
 		parseBraceWrap (parseSepList (parseVId "Type Argument") chkComma) "Type Argument List" tkList
 	| _ -> Valid ([], tkList)

@@ -1,0 +1,12 @@
+
+fn f(Int a, Int b) Int
+	return a + b
+end
+
+fn g(Float a, Float b) Int
+	return toInt(a) + toInt(b)
+end
+
+fn main()
+	g(1.0, 2)
+end

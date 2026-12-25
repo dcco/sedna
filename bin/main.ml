@@ -40,15 +40,19 @@ let load_token_list (fname: string): (Lex_token.token list) try_log_res =
 	*)
 
 type compiler_cont = {
+	web_flag: bool;
 	c_compiler: string ref;
 	link_libs: (string, unit) Hashtbl.t;
 	link_syms: (string, unit) Hashtbl.t;
 	link_srcs: (string * string, unit) Hashtbl.t;
 }
 
-let init_compiler_cont (winFlag: bool): compiler_cont =
-	let comp = if winFlag then "x86_64-w64-mingw32-gcc" else "gcc" in
+let init_compiler_cont (target: string) (winFlag: bool): compiler_cont =
+	let (web_flag, comp) =
+		if String.starts_with ~prefix:"wasm" target then (true, "clang")
+		else (false, (if winFlag then "x86_64-w64-mingw32-gcc" else "gcc")) in
 	{
+		web_flag = web_flag;
 		c_compiler = ref comp;
 		link_libs = Hashtbl.create 10;
 		link_syms = Hashtbl.create 10;
@@ -250,22 +254,60 @@ let read_config (path: string): dusk_config =
 		) l in cfg.lib := ll
 		| _ -> fail_simple "Invalid JSON for library list in configuration file."
 	); cfg;;
-(*
-let read_config (path: string): dusk_config =
-	let cfg = def_config () in
-	if not (Sys.file_exists (path ^ "/config.json")) then cfg
-	else let json = Yojson.Safe.from_file (path ^ "/config.json") in
-	(match Util.member "size" json with
-		`Null -> ()
-		| `List [`Int w; `Int h] -> cfg.size := (w, h)
-		| _ -> fail_simple "Invalid JSON for size in configuration file."
-	); (match Util.member "shaderDir" json with
-		`Null -> ()
-		| `String s ->
-			cfg.shaderFlag := true;
-			cfg.shaderDir := Some s
-		| _ -> fail_simple "Invalid JSON for shader directory in configuration file."
-	); cfg;;*)
+
+	(* linkers *)
+
+let c_linker (c_cont: compiler_cont) (bin_dir: string) (work_dir: string): unit try_log_res =
+	let runTarget = if c_cont.web_flag then "main.wasm" else (if !win_arg then "main.exe" else "main") in
+	let outFile = if !out_arg = "" then runTarget else !out_arg in
+	let runName = if c_cont.web_flag then "web_runtime.o" else "runtime.o" in
+	let runArg = if !runtime_arg = "" then [runName] else [(!runtime_arg) ^ "/" ^ runName] in
+		(* - finalize C compiler directory *)
+	let*! c_compiler =
+		let cc = !(c_cont.c_compiler) in
+		if not (c_cont.web_flag) then validLog cc
+		else let wasi_sdk_path = Sys.getenv "WASI_SDK_PATH" in
+			if wasi_sdk_path = "" then failLog "Web compilation requires WASI_SDK_PATH variable to be defined."
+			else validLog (wasi_sdk_path ^ "/bin/" ^ cc)
+	in
+		(* - compile external source files *)
+	let libSrcList = Hashtbl.fold (fun k _ l -> k :: l) c_cont.link_srcs [] in
+	let lExtArgs = List.map (fun (l, x) ->
+		let libOutFile = bin_dir ^ "/" ^ x ^ ".o" in
+		let pid = Unix.create_process c_compiler [|
+			c_compiler;
+			"-c"; (work_dir ^ "/" ^ l ^ "/" ^ x ^ ".c");
+			"-o"; libOutFile;
+		|] Unix.stdin Unix.stdout Unix.stderr in
+		let _ = Unix.waitpid [] pid in libOutFile
+	) libSrcList in
+		(* - collect linker flags *)
+	let libDirList = Hashtbl.fold (fun k _ l -> k :: l) c_cont.link_libs [] in
+	let libSymList = Hashtbl.fold (fun k _ l -> k :: l) c_cont.link_syms [] in
+	let ldArgs = List.flatten (List.map (fun x -> ["-L"; x]) libDirList) in
+	let lsArgs = List.flatten (List.map (fun x -> ["-l"; x]) libSymList) in
+	let threadFlags = if c_cont.web_flag then [] else ["-pthread"] in
+	(*let threadFlags = if c_cont.web_flag then ["--target=" ^ (!target_arg); "-pthread"; "-matomics"; "-mbulk-memory"] else ["-pthread"] in*)
+	let allArgs = [
+			(* C compiler *)
+		c_compiler;
+			(* main file + runtime *)
+		"-o"; outFile;
+		bin_dir ^ "/main.o"
+	] @ runArg @ threadFlags @ lExtArgs @ ldArgs @ lsArgs in (* @ ["-pthread"] -- removed cuz we dont need it yet *)
+		(* run gcc / < c compiler > *)
+	let pid = Unix.create_process c_compiler
+		(Array.of_list allArgs) Unix.stdin Unix.stdout Unix.stderr in
+	let (_, status) = Unix.waitpid [] pid in (match status with
+		Unix.WEXITED 0 -> endLog ()
+		| Unix.WEXITED code -> failLog ("Compiler exited with code: " ^ (string_of_int code))
+		| Unix.WSIGNALED s -> failLog ("Compiler killed by signal: " ^ (string_of_int s))
+		| Unix.WSTOPPED s -> failLog ("Compiler stopped by signal: " ^ (string_of_int s))
+	);;	
+
+let do_linker (c_cont: compiler_cont) (bin_dir: string) (work_dir: string): unit try_log_res =
+	(if c_cont.web_flag then print_string " (Web compilation target)\n");
+	c_linker c_cont bin_dir work_dir
 
 	(* main program *)
 
@@ -279,11 +321,11 @@ let program _ =
 		("-w", Arg.Set win_arg,
 			"Sets compilation to compile with mingw and target Windows.");
 		("-t", Arg.Set_string target_arg,
-			"Specifies a target architecture for the executable (other than the default).");
+			"Specifies a target architecture for the executable.");
 		("-r", Arg.Set_string runtime_arg,
-			"The directory in which the compiler's runtime is stored (if not the default).");
+			"The directory in which the compiler's runtime is stored.");
 		("-l", Arg.Set_string lib_arg,
-			"The directory to look for locally declared libraries (if not the default).");
+			"The directory to look for locally declared libraries.");
 	] (fun name -> main_arg := name) usage_msg;
 		(* main compilation *)
 	if !main_arg = "" then failLog "No file / directory name given."
@@ -291,7 +333,7 @@ let program _ =
 		print_string ("Source directory: " ^ main_dir ^ "\n");
 		let cfg = read_config main_dir in
 			(* load library bindings *)
-		let c_cont = init_compiler_cont !win_arg in
+		let c_cont = init_compiler_cont !target_arg !win_arg in
 		let work_dir = if !lib_arg = "" then main_dir ^ "/_lib" else !lib_arg in
 		let*! lib_l = mapLogRes (fun l ->
 			let*! dl = load_ext_lib c_cont work_dir l in validLog (l, dl)
@@ -329,53 +371,7 @@ let program _ =
 			else if !win_arg then Some "x86_64-pc-windows-gnu" else None in
 		genProgramHook targetArch bin_dir false tcBuiltins typedAst;
 			(* PHASE 5. linking *)
-		let runTarget = if !win_arg then "main.exe" else "main" in
-		let outFile = if !out_arg = "" then runTarget else !out_arg in
-			(* - compile external source files *)
-		let libSrcList = Hashtbl.fold (fun k _ l -> k :: l) c_cont.link_srcs [] in
-		let lExtArgs = List.map (fun (l, x) ->
-			let libOutFile = bin_dir ^ "/" ^ x ^ ".o" in
-			let pid = Unix.create_process !(c_cont.c_compiler) [|
-				!(c_cont.c_compiler);
-				"-c"; (work_dir ^ "/" ^ l ^ "/" ^ x ^ ".c");
-				"-o"; libOutFile;
-			|] Unix.stdin Unix.stdout Unix.stderr in
-			let _ = Unix.waitpid [] pid in libOutFile
-		) libSrcList in
-			(* - collect linker flags *)
-		let libDirList = Hashtbl.fold (fun k _ l -> k :: l) c_cont.link_libs [] in
-		let libSymList = Hashtbl.fold (fun k _ l -> k :: l) c_cont.link_syms [] in
-		let ldArgs = List.flatten (List.map (fun x -> ["-L"; x]) libDirList) in
-		let lsArgs = List.flatten (List.map (fun x -> ["-l"; x]) libSymList) in
-		let allArgs = [
-				(* C compiler *)
-			!(c_cont.c_compiler);
-				(* main file + runtime *)
-			"-o"; outFile;
-			bin_dir ^ "/main.o";
-			"./_runtime/runtime.o"
-		] @ lExtArgs @ ["-pthread"] @ ldArgs @ lsArgs in
-		(*List.iter (Printf.printf "[%s]\n") allArgs;*)
-		let pid = Unix.create_process !(c_cont.c_compiler)
-			(Array.of_list allArgs) Unix.stdin Unix.stdout Unix.stderr in
-		let (_, status) = Unix.waitpid [] pid in (match status with
-			Unix.WEXITED 0 -> endLog ()
-			| Unix.WEXITED code -> failLog ("Compiler exited with code: " ^ (string_of_int code))
-			| Unix.WSIGNALED s -> failLog ("Compiler killed by signal: " ^ (string_of_int s))
-			| Unix.WSTOPPED s -> failLog ("Compiler stopped by signal: " ^ (string_of_int s))
-		)
-			(* PHASE 5. linking *)(*
-		let runDir = if !runtime_arg = "" then binDir ^ "/_runtime" else !runtime_arg in
-			(* -- copy test object file to runtime directory *)
-		run_command (Printf.sprintf "cp -f %s/test.o %s/j_out.o" main_dir runDir)
-			("Failed to copy test binary to runtime directory\n  " ^ runDir ^ "");
-			(* -- run makefile in runtime directory, copy output to output directory *)
-		let runTarget = if !win_arg then "main.exe" else "main" in
-		run_command (Printf.sprintf ("cd %s; make %s") runDir runTarget) "Failed MAKE for runtime.";
-		let outFile = if !out_arg = "" then runTarget else !out_arg in
-		run_command (Printf.sprintf "cp %s/%s %s" runDir runTarget outFile)
-			"Failed to copy final binary to output directory.";
-		endLog ()*)
+		do_linker c_cont bin_dir work_dir
 	);;
 
 printLogRes (program ())

@@ -23,7 +23,7 @@ main.exe: FORCE
 	dune exec -- sedna "workspace/$(dir)" -l "workspace/_lib" -w -r _runtime
 
 main_w.exe: FORCE
-	dune exec -- sedna "../_wk/$(dir)" -l "workspace/_lib" -w -r _runtime
+	dune exec -- sedna "../_wk/$(dir)" -l "workspace/_lib" -w -r _runtime -o main_w.exe
 
 web: FORCE
 	dune exec -- sedna "../_wk/$(dir)" -l "workspace/_lib" -t wasm32-unknown-wasip1 -o web/main.wasm -r _runtime

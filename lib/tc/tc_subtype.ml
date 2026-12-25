@@ -3,6 +3,8 @@ open Parser.Lex_token
 open Parser.Dusk_type
 open Codegen.Fin_type
 open Tc_type
+open Tc_cont
+open Tc_wf_type
 open Tc_err
 
 
@@ -20,7 +22,7 @@ open Tc_err
 
 type cmp_type = LeqCmp of lhs_type | EqCmp of g_type
 
-type t_crn = Crn of cmp_type * string
+type t_crn = Crn of cmp_type * tvar_kind * string
 
 	(*
 		** generic type equality / subtyping
@@ -69,17 +71,19 @@ let rec cmp_type_raw (c: cmp_type) (s: g_type) (t: g_type): (t_crn list) opt_res
 			let* crnt = cmp_type_raw (EqCmp t) s t in Valid (crnz @ crnt)
 		) [] (List.combine s_pl t_pl) in
 		let* crn_r = cmp_type_raw c s_r t_r in Valid (crn_pl @ crn_r)
-		(* - variable constraint *)
-	| (_, VarTy a) -> (match c with
-		EqCmp _ -> Valid [Crn(EqCmp s, a)]
-		| LeqCmp _ -> Valid [Crn(LeqCmp (LT s), a)]
+		(*
+			- variable constraint
+		*)
+	| (_, VarTy(k, a)) -> (match c with
+		EqCmp _ -> Valid [Crn(EqCmp s, k, a)]
+		| LeqCmp _ -> Valid [Crn(LeqCmp (LT s), k, a)]
 	)
 	| (_, BotTy) | (_, PrimTy _) | (_, IntTy _) | (_, NamedTy _)
 	| (_, ArrayTy _) | (_, TagOfTy _) | (_, CPtrTy _) | (_, XPtrTy) | (_, TValTy _)
 	| (_, TupleTy _) | (_, FunTy _) -> Error ()
 
 let rec cmp_type (c: cmp_type) (t: g_type): (t_crn list) opt_res = match (c, t) with
-	(_, VarTy a) -> Valid [Crn(c, a)]
+	(_, VarTy(k, a)) -> Valid [Crn(c, k, a)]
 	| (EqCmp s, _) -> cmp_type_raw c s t
 	| (LeqCmp (LT s), _) -> cmp_type_raw c s t
 	| (LeqCmp NullLT, t) -> if nullable_type (LT t) then Valid [] else Error ()
@@ -94,11 +98,12 @@ let rec cmp_type (c: cmp_type) (t: g_type): (t_crn list) opt_res = match (c, t) 
 	(*
 		** simple constraint solving
 		- assumes none of the type variables are fresh (requires exact matches)
+		> since nullable/regular tvars use different syntax, we ignore the kind
 	*)
 
-let simp_solve_crn (Crn(c, a): t_crn): bool = match c with
-	EqCmp (VarTy b) -> a = b
-	| LeqCmp (LT (VarTy b)) -> a = b
+let simp_solve_crn (Crn(c, _, a): t_crn): bool = match c with
+	EqCmp (VarTy(_, b)) -> a = b
+	| LeqCmp (LT (VarTy(_, b))) -> a = b
 	| LeqCmp (LT BotTy) -> true
 	| _ -> false
 
@@ -178,12 +183,12 @@ let rec join_type (s: lhs_type) (t: lhs_type): lhs_type opt_res = match (s, t) w
 	*)
 
 let rec conj_crn (crn: t_crn) (crn': t_crn): t_crn opt_res = match (crn, crn') with
-	(Crn(LeqCmp s, a), Crn(LeqCmp t, _)) ->
-		let* u = join_type s t in Valid (Crn(LeqCmp u, a))
-	| (Crn(EqCmp _, _), Crn(LeqCmp _, _)) -> conj_crn crn' crn
-	| (Crn(c, _), Crn(EqCmp t, _)) ->
+	(Crn(LeqCmp s, k, a), Crn(LeqCmp t, _, _)) ->
+		let* u = join_type s t in Valid (Crn(LeqCmp u, k, a))
+	| (Crn(EqCmp _, _, _), Crn(LeqCmp _, _, _)) -> conj_crn crn' crn
+	| (Crn(c, _, _), Crn(EqCmp t, _, _)) ->
 		let* _crn = cmp_type c t in
-		if simp_solve_crn_list _crn then Valid crn else Error ()
+		if simp_solve_crn_list _crn then Valid crn' else Error ()
 
 	(*
 		###############################################
@@ -199,10 +204,10 @@ type tvar_env = (string, t_crn) Hashtbl.t
 
 let new_sol (): tvar_env = Hashtbl.create 10
 
-let gen_sol (xl: string list) (tau_l: g_type list): tvar_env =
+let gen_sol (xl: (tvar_kind * string) list) (tau_l: g_type list): tvar_env =
 	let sol = new_sol () in
-	List.fold_left (fun _ (a, tau) ->
-		Hashtbl.add sol a (Crn(EqCmp tau, a))
+	List.fold_left (fun _ ((k, a), tau) ->
+		Hashtbl.add sol a (Crn(EqCmp tau, k, a))
 	) () (List.combine xl tau_l); sol
 
 let rec apply_sol (sol: tvar_env) (t: g_type): g_type = match t with
@@ -213,8 +218,8 @@ let rec apply_sol (sol: tvar_env) (t: g_type): g_type = match t with
 	| FunTy(t_pl, t_r) -> FunTy(List.map (apply_sol sol) t_pl, apply_sol sol t_r)
 	| CPtrTy t -> CPtrTy (apply_sol sol t)
 	| TValTy t -> TValTy (apply_sol sol t)
-	| VarTy a -> (match Hashtbl.find_opt sol a with
-		Some (Crn(EqCmp t, _)) -> t
+	| VarTy(_, a) -> (match Hashtbl.find_opt sol a with
+		Some (Crn(EqCmp t, _, _)) -> t
 		| Some (Crn _) ->  failwith "BUG: tc_subtype.ml - Indefinite type variable in solution application."
 		| _ -> failwith "BUG: tc_subtype.ml - Failed lookup of type variable in solution application."
 	)
@@ -226,7 +231,7 @@ let rec apply_sol (sol: tvar_env) (t: g_type): g_type = match t with
 	*)
 
 let solve_crn (sol: tvar_env) (crn: t_crn): unit opt_res =
-	let Crn(_, a) = crn in match Hashtbl.find_opt sol a with
+	let Crn(_, _, a) = crn in match Hashtbl.find_opt sol a with
 		None -> Hashtbl.add sol a crn; Valid ()
 		| Some crn' ->
 			let* crnx = conj_crn crn crn' in
@@ -320,19 +325,30 @@ let complete_type (tau: lhs_type) (p: l_pos): g_type tc_res =
 		| RawStructLT(x, _, _, tau_l) -> Valid (NamedTy(x, tau_l))
 	in ct_rec tau
 
-let complete_sol (sol: tvar_env) (p: l_pos): unit tc_res =
+let validate_kind (env: type_env) (k: tvar_kind) (a: string) (tau: g_type) (p: l_pos): unit tc_res = match (k, tau) with
+	(AnyKind, _) -> Valid ()
+	| (HeapKind, _) ->
+		if not (is_gc_type env tau) then Error (NonHeapTvarSol_Err(tau, a, p))
+		else if includes_null tau then Error (NullTvarSol_Err(tau, a, p))
+		else Valid ()
+	| (NullableKind, _) ->
+		if not (is_gc_type env tau) then Error (NonHeapTvarSol_Err(tau, a, p))
+		else Valid ()
+
+let complete_sol (env: type_env) (sol: tvar_env) (p: l_pos): unit tc_res =
 	let kl = Hashtbl.fold (fun k _ l -> k :: l) sol [] in
 	let* _ = map_try_res (fun a -> match Hashtbl.find sol a with
-		Crn(EqCmp _, _) -> Valid ()
-		| Crn(LeqCmp t, _) ->
+		Crn(EqCmp t, k, _) -> let* _ = validate_kind env k a t p in Valid ()
+		| Crn(LeqCmp t, k, _) ->
 			let* t' = complete_type t p in
-			Hashtbl.replace sol a (Crn(EqCmp t', a)); Valid ()
+			let* _ = validate_kind env k a t' p in
+			Hashtbl.replace sol a (Crn(EqCmp t', k, a)); Valid ()
 	) kl in Valid ()
 
-let extract_sol (sol: tvar_env) (xl: string list) (p: l_pos): (g_type list) tc_res =
-	map_try_res (fun x -> match Hashtbl.find_opt sol x with
-		Some (Crn(EqCmp t, _)) -> Valid t
-		| Some (Crn(LeqCmp _, _)) -> failwith "BUG: tc_subtype.ml - Attempted to extract from incomplete type solution."
+let extract_sol (sol: tvar_env) (xl: ('a * string) list) (p: l_pos): (g_type list) tc_res =
+	map_try_res (fun (_, x) -> match Hashtbl.find_opt sol x with
+		Some (Crn(EqCmp t, _, _)) -> Valid t
+		| Some (Crn(LeqCmp _, _, _)) -> failwith "BUG: tc_subtype.ml - Attempted to extract from incomplete type solution."
 		| None -> Error (UnknownTArg_Err p)
 	) xl
 	(*failwith "BUG: tc_subtype.ml - Could not find assignment for type argument while inferring type."*)

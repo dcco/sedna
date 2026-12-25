@@ -1,0 +1,5 @@
+
+lin main()
+	var a = new 1d(6)[.. 0]
+	a[0, 0]
+end
